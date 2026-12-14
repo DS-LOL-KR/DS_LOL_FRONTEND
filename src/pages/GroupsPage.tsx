@@ -8,7 +8,7 @@ import { Card, SectionHeader, IconBox, CardTitle } from '../components/Card/Card
 import { Badge } from '../components/Badge/Badge';
 import { Button } from '../components/Button/Button';
 import { Icon } from '../components/Icon/Icon';
-import { Input } from '../components/Input/Input';
+import { CharCount, Input } from '../components/Input/Input';
 import { Modal } from '../components/Modal/Modal';
 import { Table } from '../components/Table/Table';
 import type { Column } from '../components/Table/Table';
@@ -18,6 +18,7 @@ import { useGames } from '../features/game-accounts/hooks';
 import { useMe } from '../features/auth/hooks';
 import { setActiveGroupId } from '../utils/activeGroup';
 import { getGameDisplayName } from '../utils/gameDisplayName';
+import { GROUP_NAME_MAX, INVITE_CODE_LENGTH } from '../utils/inputLimits';
 
 const JoinForm = styled.div`
   display: flex;
@@ -149,8 +150,13 @@ export function GroupsPage() {
     );
   };
 
+  // 백엔드가 공백·하이픈 제거 + 대문자 변환 후 정확히 8자인지 확인함 (BACKEND#13).
+  const normalizedJoinKey = joinKey.replace(/[\s-]/g, '');
+  const joinKeyLengthError =
+    normalizedJoinKey.length > 0 && normalizedJoinKey.length !== INVITE_CODE_LENGTH;
+
   const handleJoinGroup = () => {
-    if (!joinKey.trim()) return;
+    if (!normalizedJoinKey || joinKeyLengthError) return;
     joinGroup.mutate(
       { inviteCode: joinKey },
       { onSuccess: (membership) => enterGroup(membership.groupId) },
@@ -222,13 +228,18 @@ export function GroupsPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleJoinGroup();
               }}
-              placeholder="A7K2-9QMD"
-              aria-invalid={joinGroup.isError || undefined}
+              placeholder="A1B2C3D4"
+              maxLength={INVITE_CODE_LENGTH + 1}
+              aria-invalid={joinGroup.isError || joinKeyLengthError || undefined}
             />
-            <Button onClick={handleJoinGroup} disabled={joinGroup.isPending}>
+            <Button onClick={handleJoinGroup} disabled={joinGroup.isPending || joinKeyLengthError}>
               참여
             </Button>
-            {joinGroup.isError && <JoinError>키를 확인해 주십시오</JoinError>}
+            {joinKeyLengthError ? (
+              <JoinError>초대 코드는 8자입니다</JoinError>
+            ) : (
+              joinGroup.isError && <JoinError>키를 확인해 주십시오</JoinError>
+            )}
           </JoinForm>
         </Card>
         </Col>
@@ -243,14 +254,22 @@ export function GroupsPage() {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleCreateGroup();
           }}
           placeholder="그룹 이름"
+          maxLength={GROUP_NAME_MAX}
           autoFocus
         />
+        <CharCount>
+          {newGroupName.length}/{GROUP_NAME_MAX}
+        </CharCount>
         {createGroup.isError && <ModalError>{createGroup.error.message || '그룹 생성에 실패했습니다'}</ModalError>}
         <ModalActions>
           <Button $variant="ghost" onClick={() => setCreateOpen(false)}>
             취소
           </Button>
-          <Button $variant="primary" onClick={handleCreateGroup} disabled={createGroup.isPending}>
+          <Button
+            $variant="primary"
+            onClick={handleCreateGroup}
+            disabled={createGroup.isPending || !newGroupName.trim()}
+          >
             만들기
           </Button>
         </ModalActions>
