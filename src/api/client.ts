@@ -26,11 +26,20 @@ export function getErrorStatus(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+// 서버가 영어로 주는 검증 실패 메시지는 사용자에게 그대로 보이면 어색해서 한국어로 바꿈.
+// 입력 길이 제한(BACKEND#13)은 화면에서 먼저 막지만, 놓친 경우의 안전망.
+function toUserMessage(status: number | undefined, message: string | undefined): string | undefined {
+  if (status === 413) return '입력한 내용이 너무 큽니다';
+  if (status === 400 && message === 'Validation failed') return '입력값을 확인해 주십시오';
+  return message;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message = error?.response?.data?.error?.message;
-    return Promise.reject(message ? new ApiError(message, error?.response?.status) : error);
+    const status: number | undefined = error?.response?.status;
+    const message = toUserMessage(status, error?.response?.data?.error?.message);
+    return Promise.reject(message ? new ApiError(message, status) : error);
   },
 );
 

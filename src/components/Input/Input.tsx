@@ -46,3 +46,12 @@ export const Textarea = styled.textarea.attrs(ui('input'))`
   padding: 10px ${({ theme }) => theme.space.sm}px;
   resize: vertical;
 `;
+
+// 입력칸 아래 오른쪽 글자 수 표시 (예: 12/50).
+export const CharCount = styled.p`
+  margin-top: 4px;
+  text-align: right;
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.text.muted};
+  font-variant-numeric: tabular-nums;
+`;

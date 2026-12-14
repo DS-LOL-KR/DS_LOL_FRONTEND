@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { Input, Textarea } from '../components/Input/Input';
+import { CharCount, Input, Textarea } from '../components/Input/Input';
+import { BIO_MAX, NICKNAME_MAX, RIOT_GAME_NAME_MAX, RIOT_TAG_LINE_MAX } from '../utils/inputLimits';
 import { Button } from '../components/Button/Button';
 import { Modal } from '../components/Modal/Modal';
 import { LaneLabel } from '../components/LaneIcon/LaneIcon';
@@ -295,6 +296,10 @@ const ModalError = styled.p`
   color: ${({ theme }) => theme.color.state.danger};
 `;
 
+const SaveError = styled(ModalError)`
+  text-align: right;
+`;
+
 const ModalBody = styled.p`
   font: ${({ theme }) => theme.type.body};
   color: ${({ theme }) => theme.color.text.secondary};
@@ -335,8 +340,11 @@ export function ProfileSetupPage() {
     setBio(profile.bio ?? '');
   }, [profile]);
 
+  const nicknameBlank = !nickname.trim();
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (nicknameBlank) return;
     // Nothing changed — treat "저장하고 시작하기" as just "시작하기" instead of
     // firing a no-op request (and blocking navigation on it).
     if (profile && nickname === profile.nickname && bio === (profile.bio ?? '')) {
@@ -356,9 +364,19 @@ export function ProfileSetupPage() {
 
   const handleLinkGameAccount = () => {
     if (linkingGameId === null || !riotIdInput.trim()) return;
-    const [gameName, tagLine] = riotIdInput.split('#');
+    const [rawGameName = '', rawTagLine = ''] = riotIdInput.split('#');
+    const gameName = rawGameName.trim();
+    const tagLine = rawTagLine.trim();
     if (!gameName || !tagLine) {
       setLinkError('"이름#태그" 형식으로 입력해 주십시오 (예: Hide on bush#KR1)');
+      return;
+    }
+    if (gameName.length > RIOT_GAME_NAME_MAX) {
+      setLinkError(`라이엇 이름은 ${RIOT_GAME_NAME_MAX}자까지입니다`);
+      return;
+    }
+    if (tagLine.length > RIOT_TAG_LINE_MAX) {
+      setLinkError(`태그는 ${RIOT_TAG_LINE_MAX}자까지입니다`);
       return;
     }
     setLinkError(null);
@@ -440,7 +458,12 @@ export function ProfileSetupPage() {
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder="재현"
+                maxLength={NICKNAME_MAX}
+                aria-invalid={nicknameBlank || undefined}
               />
+              <CharCount>
+                {nickname.length}/{NICKNAME_MAX}
+              </CharCount>
             </Field>
             <Field>
               <HintRow>
@@ -453,7 +476,11 @@ export function ProfileSetupPage() {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder={'미드 주력 / 정글 서브\n야간 내전만 참여합니다'}
+                maxLength={BIO_MAX}
               />
+              <CharCount>
+                {bio.length}/{BIO_MAX}
+              </CharCount>
             </Field>
           </CardBox>
 
@@ -556,8 +583,11 @@ export function ProfileSetupPage() {
             </RaisedRow>
           </CardBox>
 
+          {updateProfile.isError && (
+            <SaveError role="alert">{updateProfile.error.message || '저장에 실패했습니다'}</SaveError>
+          )}
           <Footer>
-            <Button type="submit" $variant="primary" disabled={updateProfile.isPending}>
+            <Button type="submit" $variant="primary" disabled={updateProfile.isPending || nicknameBlank}>
               저장하고 시작하기
             </Button>
           </Footer>
@@ -573,6 +603,7 @@ export function ProfileSetupPage() {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleLinkGameAccount();
           }}
           placeholder="Hide on bush#KR1"
+          maxLength={RIOT_GAME_NAME_MAX + 1 + RIOT_TAG_LINE_MAX}
           aria-label="라이엇 ID (이름#태그)"
           aria-invalid={linkError ? true : undefined}
           autoFocus

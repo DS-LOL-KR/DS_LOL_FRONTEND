@@ -19,6 +19,7 @@ import { setActiveGroupId } from '../utils/activeGroup';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { getGameDisplayName } from '../utils/gameDisplayName';
 import type { Position } from '../features/tiers/types';
+import { MATCH_PARTICIPANTS_MAX, MATCH_PARTICIPANTS_MIN } from '../utils/inputLimits';
 
 type Mode = '5v5' | '3v3' | 'custom';
 
@@ -200,8 +201,14 @@ const MemberCell = styled.button<{ $selected: boolean }>`
     background var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: ${({ theme }) => theme.color.surface.hover};
+  }
+
+  /* 인원이 다 차서 더 고를 수 없는 그룹원 */
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 `;
 
@@ -316,6 +323,9 @@ export function MatchCreatePage() {
 
   const target = MODE_TARGET[mode];
   const countMatches = target !== null && selectedUserIds.size === target;
+  // 팀 생성 API가 최대 10명까지만 받음 (BACKEND#13). 5v5/3v3는 그 모드 인원까지만.
+  const selectionCap = target ?? MATCH_PARTICIPANTS_MAX;
+  const selectionFull = selectedUserIds.size >= selectionCap;
 
   const selectedMmrs = Array.from(selectedUserIds)
     .map((uid) => memberInfoByUserId.get(uid)?.mmr ?? null)
@@ -329,7 +339,7 @@ export function MatchCreatePage() {
     setSelectedUserIds((prev) => {
       const next = new Set(prev);
       if (next.has(userId)) next.delete(userId);
-      else next.add(userId);
+      else if (next.size < selectionCap) next.add(userId);
       return next;
     });
   };
@@ -344,8 +354,12 @@ export function MatchCreatePage() {
       setParticipantError(`${mode}는 참여자를 정확히 ${target}명 선택해 주십시오`);
       return;
     }
-    if (target === null && selectedUserIds.size < 2) {
-      setParticipantError('참여자를 2명 이상 선택해 주십시오');
+    if (target === null && selectedUserIds.size < MATCH_PARTICIPANTS_MIN) {
+      setParticipantError(`참여자를 ${MATCH_PARTICIPANTS_MIN}명 이상 선택해 주십시오`);
+      return;
+    }
+    if (selectedUserIds.size > MATCH_PARTICIPANTS_MAX) {
+      setParticipantError(`최대 ${MATCH_PARTICIPANTS_MAX}명까지 선택할 수 있습니다`);
       return;
     }
     setParticipantError(null);
@@ -389,6 +403,7 @@ export function MatchCreatePage() {
                       type="button"
                       $selected={selected}
                       aria-pressed={selected}
+                      disabled={!selected && selectionFull}
                       onClick={() => toggleParticipant(m.userId)}
                     >
                       <CheckMark $selected={selected} aria-hidden="true">
@@ -435,7 +450,7 @@ export function MatchCreatePage() {
             />
             <CountRow>
               {selectedUserIds.size.toLocaleString()}
-              <Unit>{target !== null ? `/ ${target}명` : '명'}</Unit>
+              <Unit>{`/ ${selectionCap}명`}</Unit>
             </CountRow>
             <CountHint $match={countMatches}>
               {countMatches && <Icon name="check" size={14} />}
@@ -443,7 +458,7 @@ export function MatchCreatePage() {
                 ? countMatches
                   ? `${mode} 인원이 맞습니다`
                   : `${mode}는 ${target}명이 필요합니다`
-                : '2명 이상이면 팀을 짤 수 있습니다'}
+                : `${MATCH_PARTICIPANTS_MIN}~${MATCH_PARTICIPANTS_MAX}명이면 팀을 짤 수 있습니다`}
             </CountHint>
             <StatList>
               <StatRow>
