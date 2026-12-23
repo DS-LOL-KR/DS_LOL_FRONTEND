@@ -315,10 +315,12 @@ export function MatchCreatePage() {
     if (groupId) setActiveGroupId(groupId);
   }, [groupId]);
 
-  // Default to everyone in (most matches use the whole group), but let members
-  // be unchecked for a round they're sitting out.
+  // 한 판에 다 들어갈 수 있는 그룹이면 전원 선택으로 시작. 더 큰 그룹은 빈 선택으로 시작 —
+  // 16명 그룹에서 매번 6명을 직접 빼야 했음.
   useEffect(() => {
-    if (group) setSelectedUserIds(new Set(group.members.map((m) => m.userId)));
+    if (!group) return;
+    const everyoneFits = group.members.length <= MATCH_PARTICIPANTS_MAX;
+    setSelectedUserIds(new Set(everyoneFits ? group.members.map((m) => m.userId) : []));
   }, [group]);
 
   const target = MODE_TARGET[mode];

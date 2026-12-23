@@ -40,6 +40,7 @@ import { useActiveGroupId } from '../utils/activeGroup';
 import { useChampionName } from '../features/champions/hooks';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
 import { formatDate, formatDateTime } from '../utils/formatDateTime';
+import { isWithin30Days } from '../utils/recentDays';
 
 // ---------------------------------------------------------------------------
 // Record building blocks — 내 전적(StatsPage)과 다른 사람 프로필(UserProfilePage)이
@@ -853,7 +854,8 @@ export function StatsPage() {
   const yTicks =
     maxMmr === minMmr ? [minMmr] : [minMmr, Math.round((minMmr + maxMmr) / 2), maxMmr];
 
-  const recentDelta = history.reduce((sum, h) => sum + h.mmrChange, 0);
+  const recentHistory = history.filter((h) => isWithin30Days(h.playedAt));
+  const recentDelta = recentHistory.reduce((sum, h) => sum + h.mmrChange, 0);
   const officialTier = primaryAccount?.stats?.officialTier ?? null;
 
   // "지금 갱신"과 "전적 동기화" 버튼은 위치만 다를 뿐 이제 똑같이 리프레시+동기화를
@@ -896,7 +898,7 @@ export function StatsPage() {
       <Stack $gap="card">
         <MmrSummary
           mmr={currentMmr}
-          delta={history.length === 0 ? null : { value: recentDelta, label: '30일 변동' }}
+          delta={recentHistory.length === 0 ? null : { value: recentDelta, label: '30일 변동' }}
           groupTier={{
             tier: myGroupTier?.tier ?? null,
             groupName: activeGroup?.name,

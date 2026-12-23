@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import styled from 'styled-components';
+import styled, { useTheme } from 'styled-components';
 import { PageLayout } from '../components/layout/PageLayout';
 import { PageHeader as Header, PageTitle as Title, HeaderActions } from '../components/layout/PageHeader';
 import { Stack } from '../components/layout/Grid';
@@ -17,6 +17,7 @@ import { LaneIcon, LaneLabel } from '../components/LaneIcon/LaneIcon';
 import { WinRateBar } from '../components/WinRateBar/WinRateBar';
 import { useRefreshGroupTiers, useTierTable } from '../features/tiers/hooks';
 import type { Position, TierEntry } from '../features/tiers/types';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { setActiveGroupId } from '../utils/activeGroup';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
@@ -77,8 +78,13 @@ const SegOption = styled.button`
     font: ${({ theme }) => theme.type.labelStrong};
   }
 
+  /* 폰에서는 아이콘을 빼야 여섯 개가 잘리지 않고 다 들어감 */
   ${({ theme }) => theme.media.narrow} {
     padding: 0 var(--space-2);
+
+    svg {
+      display: none;
+    }
   }
 `;
 
@@ -107,6 +113,21 @@ const MemberName = styled.span`
   ${NameButton}:hover & {
     text-decoration: underline;
   }
+`;
+
+// 모바일 표에서 이름 아래 한 줄 — 빠진 칸(라인·솔로 랭크)을 여기에 모음.
+const NameBlock = styled.span`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`;
+
+const MemberMeta = styled.span`
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.text.muted};
 `;
 
 const OfficialTier = styled.span`
@@ -190,6 +211,7 @@ function LaneSegmented({ value, onChange }: { value: LaneFilter; onChange: (v: L
 
 export function TierTablePage() {
   const { id: groupId } = useParams();
+  const isMobile = useMediaQuery(useTheme().media.mobile);
   const navigate = useNavigate();
   const groupIdNum = Number(groupId);
   const [position, setPosition] = useState<LaneFilter>('ALL');
@@ -255,7 +277,14 @@ export function TierTablePage() {
           }}
         >
           <Avatar name={m.nickname} imageUrl={resolveAssetUrl(m.profileImageUrl)} size={24} />
-          <MemberName>{m.nickname}</MemberName>
+          <NameBlock>
+            <MemberName>{m.nickname}</MemberName>
+            {isMobile && (
+              <MemberMeta>
+                {[position === 'ALL' ? m.position : null, m.officialTier].filter(Boolean).join(' · ') || '—'}
+              </MemberMeta>
+            )}
+          </NameBlock>
         </NameButton>
       ),
     },
@@ -310,6 +339,11 @@ export function TierTablePage() {
       render: (m) => <Mmr>{shownMmr(m).toLocaleString()}</Mmr>,
     },
   ];
+
+  // 폰에서는 표가 가로로 잘려 정작 MMR이 안 보였음 — 이름·전적·MMR만 남기고 화면 폭에 맞춤.
+  const shownColumns = isMobile
+    ? columns.filter((c) => c.key === 'nickname' || c.key === 'games' || c.key === 'mmr')
+    : columns;
 
   return (
     <PageLayout>
@@ -372,7 +406,13 @@ export function TierTablePage() {
               title="그룹원 티어"
               hint="그룹 내 MMR 순위를 상위 20%씩 5구간으로 나눠 1~5티어를 매깁니다"
             />
-            <Table columns={columns} data={rows} groups={tierGroups} minWidth={640} rowKey={(m) => m.userId} />
+            <Table
+              columns={shownColumns}
+              data={rows}
+              groups={tierGroups}
+              minWidth={isMobile ? undefined : 640}
+              rowKey={(m) => m.userId}
+            />
           </Card>
         </Stack>
       )}

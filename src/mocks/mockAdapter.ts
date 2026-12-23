@@ -197,6 +197,7 @@ addMatch(23, 1, 'FINISHED', TEN, 'TEAM_A', 7);
 addMatch(22, 1, 'FINISHED', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'TEAM_B', 14);
 addMatch(21, 1, 'FINISHED', TEN, 'TEAM_A', 21);
 addMatch(20, 1, 'FINISHED', TEN, 'TEAM_B', 28);
+addMatch(19, 1, 'FINISHED', TEN, 'TEAM_A', 45); // 30일 밖 — '30일 변동'에 안 들어가야 함
 addMatch(12, 2, 'FINISHED', [1, 3, 5, 8, 9, 11], 'TEAM_A', 10);
 
 const evaluated: Record<number, number[]> = { 23: [2, 3] };
@@ -323,6 +324,18 @@ function refreshAnalysis(m: Match) {
 const routes: [string, RegExp, Handler][] = [
   ['get', /^\/users\/me$/, () => ({ user: users[ME] })],
   ['patch', /^\/users\/me$/, (_m, b) => ({ user: Object.assign(users[ME], b) })],
+  [
+    'delete',
+    /^\/users\/me$/,
+    () => {
+      const owned = groups.filter((g) => g.ownerId === ME).map((g) => g.name);
+      if (owned.length === 0) return {};
+      throw new MockHttpError(
+        409,
+        `그룹장인 그룹이 있어 탈퇴할 수 없습니다. 그룹장을 위임하거나 그룹을 삭제한 뒤 다시 시도해 주세요: ${owned.join(', ')}`,
+      );
+    },
+  ],
   ['post', /^\/users\/me\/profile-image$/, () => ({ user: users[ME] })],
   ['post', /^\/users\/me\/discord$/, () => ((users[ME].discordUserId = '000000000000000001'), {})],
   ['delete', /^\/users\/me\/discord$/, () => ((users[ME].discordUserId = null), {})],
