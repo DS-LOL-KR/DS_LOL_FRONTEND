@@ -4,6 +4,7 @@ import styled, { keyframes } from 'styled-components';
 import { useMe } from './features/auth/hooks';
 import { LoginPage } from './pages/LoginPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { TermsPage } from './pages/TermsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { consumeReturnTo, saveReturnTo } from './utils/returnTo';
 
@@ -80,7 +81,7 @@ function ReturnToRedirect() {
   return null;
 }
 
-// Every route besides "/", "/login", "/privacy" and the 404 catch-all needs a
+// Every route besides "/", "/login", "/privacy", "/terms" and the 404 catch-all needs a
 // live session — anonymous access falls through to the 401 the page's own
 // queries get, which reads as "the server is broken" rather than "log in".
 function RequireAuth() {
@@ -109,6 +110,7 @@ function App() {
           <Route path="/" element={<RootGate />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/onboarding" element={<ProfileSetupPage />} />
             <Route path="/groups" element={<GroupsPage />} />

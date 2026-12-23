@@ -15,3 +15,8 @@ export async function getMe(): Promise<User> {
 export async function logout(): Promise<void> {
   await apiClient.post('/auth/logout');
 }
+
+// 회원 탈퇴 — 되돌릴 수 없음. 409 = 아직 그룹장인 그룹이 있음(메시지에 그룹 이름이 들어 있음).
+export async function deleteAccount(): Promise<void> {
+  await apiClient.delete('/users/me');
+}

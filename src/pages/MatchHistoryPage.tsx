@@ -20,6 +20,7 @@ import { useMe } from '../features/auth/hooks';
 import { setActiveGroupId } from '../utils/activeGroup';
 import { formatDate, formatDateTime } from '../utils/formatDateTime';
 import { getGameDisplayName } from '../utils/gameDisplayName';
+import { isWithin30Days } from '../utils/recentDays';
 
 interface MatchRow {
   id: number;
@@ -32,7 +33,6 @@ interface MatchRow {
   canDelete: boolean;
 }
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Filters are states, not actions — a joined segmented control reads as
 // "pick one view" where loose buttons read as commands.
@@ -279,7 +279,7 @@ export function MatchHistoryPage() {
   // 목록만 좁히고 지표는 그대로 둠 — 결과 필터까지 지표에 반영하면 "승만 보기"를
   // 누르는 순간 승률이 항상 100%로 보여서 의미가 없어짐.
   const inDateRange = (createdAt: string) =>
-    dateFilter !== '30D' || Date.now() - new Date(createdAt).getTime() <= THIRTY_DAYS_MS;
+    dateFilter !== '30D' || isWithin30Days(createdAt);
   const dateFilteredRows = rows.filter((r) => inDateRange(r.createdAt));
 
   const finished = dateFilteredRows.filter((r) => r.result === '승' || r.result === '패');

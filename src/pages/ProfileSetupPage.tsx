@@ -13,7 +13,7 @@ import { HintRow, InfoTip } from '../components/InfoTip/InfoTip';
 import { Icon } from '../components/Icon/Icon';
 import { PageHeader, PageTitle } from '../components/layout/PageHeader';
 import { useProfile, useUnlinkDiscord, useUpdateProfile, useUploadProfileImage } from '../features/profile/hooks';
-import { useLogout } from '../features/auth/hooks';
+import { useDeleteAccount, useLogout } from '../features/auth/hooks';
 import {
   useGames,
   useLinkAndSyncGameAccount,
@@ -26,6 +26,9 @@ import type { Position } from '../features/game-accounts/types';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { getGameDisplayName } from '../utils/gameDisplayName';
 import { formatDate } from '../utils/formatDateTime';
+
+// 되돌릴 수 없어서, 실수로 누르지 않게 직접 입력해야 탈퇴됨.
+const DELETE_CONFIRM_WORD = '탈퇴';
 
 const POSITIONS: Position[] = ['TOP', 'JUG', 'MID', 'ADC', 'SUP'];
 
@@ -52,7 +55,8 @@ const TopBar = styled.header`
 
 const Body = styled.main`
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: var(--space-12) var(--space-6);
 
   ${({ theme }) => theme.media.mobile} {
@@ -284,6 +288,27 @@ const Footer = styled.div`
   }
 `;
 
+// 저장 버튼과 헷갈리지 않게 폼 맨 아래에 따로 둠.
+const DeleteAccountRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+  max-width: 720px;
+  margin-top: var(--space-8);
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.text.muted};
+`;
+
+const ModalList = styled.ul`
+  margin: var(--space-2) 0 var(--space-4);
+  padding-left: var(--space-5);
+  font: ${({ theme }) => theme.type.body};
+  color: ${({ theme }) => theme.color.text.secondary};
+`;
+
 const ModalTitle = styled.h2`
   font: ${({ theme }) => theme.type.heading};
   color: ${({ theme }) => theme.color.text.primary};
@@ -324,6 +349,9 @@ export function ProfileSetupPage() {
   const logout = useLogout();
   const unlinkDiscord = useUnlinkDiscord();
   const [unlinkDiscordOpen, setUnlinkDiscordOpen] = useState(false);
+  const deleteAccount = useDeleteAccount();
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
@@ -404,6 +432,17 @@ export function ProfileSetupPage() {
   const handleUnlinkConfirmed = () => {
     if (!unlinkTarget) return;
     unlinkGameAccount.mutate(unlinkTarget.id, { onSuccess: () => setUnlinkTarget(null) });
+  };
+
+  const closeDeleteAccount = () => {
+    setDeleteAccountOpen(false);
+    setDeleteConfirmText('');
+    deleteAccount.reset();
+  };
+
+  const handleDeleteAccount = () => {
+    if (deleteConfirmText.trim() !== DELETE_CONFIRM_WORD || deleteAccount.isPending) return;
+    deleteAccount.mutate(undefined, { onSuccess: () => navigate('/login') });
   };
 
   const handleLogout = () => {
@@ -592,6 +631,13 @@ export function ProfileSetupPage() {
             </Button>
           </Footer>
         </Form>
+
+        <DeleteAccountRow>
+          <span>탈퇴하면 프로필과 전적이 삭제되며 되돌릴 수 없습니다</span>
+          <Button type="button" $variant="ghost" onClick={() => setDeleteAccountOpen(true)}>
+            회원 탈퇴
+          </Button>
+        </DeleteAccountRow>
       </Body>
 
       <Modal open={linkingGameId !== null} onClose={closeLinkModal}>
@@ -645,6 +691,34 @@ export function ProfileSetupPage() {
             disabled={unlinkDiscord.isPending}
           >
             {unlinkDiscord.isPending ? '해제 중...' : '연결 해제'}
+          </Button>
+        </ModalActions>
+      </Modal>
+
+      <Modal open={deleteAccountOpen} onClose={closeDeleteAccount}>
+        <ModalTitle>DS_LOL에서 탈퇴하시겠습니까?</ModalTitle>
+        <ModalBody>되돌릴 수 없습니다. 같은 구글 계정으로 다시 로그인하면 새 계정이 만들어집니다.</ModalBody>
+        <ModalList>
+          <li>삭제: 프로필, 게임 계정과 전적, 그룹 가입, 받은 평가</li>
+          <li>유지: 끝난 내전 기록 ("탈퇴한 사용자"로 표시)</li>
+        </ModalList>
+        <FieldLabel htmlFor="delete-account-confirm">계속하려면 "{DELETE_CONFIRM_WORD}"를 입력해 주십시오</FieldLabel>
+        <Input
+          id="delete-account-confirm"
+          value={deleteConfirmText}
+          onChange={(e) => setDeleteConfirmText(e.target.value)}
+          autoComplete="off"
+          autoFocus
+        />
+        {deleteAccount.isError && <ModalError role="alert">{deleteAccount.error.message || '탈퇴에 실패했습니다'}</ModalError>}
+        <ModalActions>
+          <Button $variant="ghost" onClick={closeDeleteAccount}>취소</Button>
+          <Button
+            $variant="danger"
+            onClick={handleDeleteAccount}
+            disabled={deleteConfirmText.trim() !== DELETE_CONFIRM_WORD || deleteAccount.isPending}
+          >
+            {deleteAccount.isPending ? '탈퇴 중...' : '회원 탈퇴'}
           </Button>
         </ModalActions>
       </Modal>

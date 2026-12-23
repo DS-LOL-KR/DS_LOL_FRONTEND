@@ -238,8 +238,14 @@ const SAMPLE: { lane: Lane; red: [Tier, number]; blue: [Tier, number] }[] = [
   { lane: 'SUP', red: [4, 1367], blue: [4, 1330] },
 ];
 
+const sampleAverage = (team: 'red' | 'blue') =>
+  Math.round(SAMPLE.reduce((sum, r) => sum + r[team][1], 0) / SAMPLE.length);
+
+// 실제 팀 구성 화면과 같은 Elo 공식 — 예시 숫자를 바꿔도 승률이 어긋나지 않게 계산해서 씀.
+const SAMPLE_BLUE_ODDS = Math.round(100 / (1 + 10 ** ((sampleAverage('red') - sampleAverage('blue')) / 400)));
+
 function Roster({ team }: { team: 'red' | 'blue' }) {
-  const avg = Math.round(SAMPLE.reduce((sum, r) => sum + r[team][1], 0) / SAMPLE.length);
+  const avg = sampleAverage(team);
   return (
     <div>
       <RosterHead $team={team}>
@@ -274,11 +280,12 @@ function MatchupPreview() {
             밸런스 <b>98%</b>
           </BalanceScore>
           <BalanceOdds>
-            예상 승률 <TeamNum $team="blue">49</TeamNum> : <TeamNum $team="red">51</TeamNum>
+            예상 승률 <TeamNum $team="blue">{SAMPLE_BLUE_ODDS}</TeamNum> :{' '}
+            <TeamNum $team="red">{100 - SAMPLE_BLUE_ODDS}</TeamNum>
           </BalanceOdds>
         </BalanceMeta>
         <BalanceTrack>
-          <BalancePart $team="blue" $width={49} />
+          <BalancePart $team="blue" $width={SAMPLE_BLUE_ODDS} />
           <BalancePart $team="red" />
           <BalanceMarker />
         </BalanceTrack>
@@ -312,7 +319,8 @@ export function LoginPage() {
           </ButtonRow>
 
           <Disclaimer>
-            가입하면 이용약관과 <DisclaimerLink to="/privacy">개인정보 처리방침</DisclaimerLink>에 동의하게 됩니다.
+            가입하면 <DisclaimerLink to="/terms">이용약관</DisclaimerLink>과{' '}
+            <DisclaimerLink to="/privacy">개인정보 처리방침</DisclaimerLink>에 동의하게 됩니다.
           </Disclaimer>
 
           {/* [중요] 구글 검수팀 가이드라인: 데이터 수집 목적 명시 */}
