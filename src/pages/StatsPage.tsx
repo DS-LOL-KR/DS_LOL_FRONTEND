@@ -346,7 +346,7 @@ export function RecentMatchesCard({
       ) : (
         <Table
           columns={columns}
-          data={matches}
+          data={recent}
           minWidth={520}
           rowKey={(m) => m.matchId}
         />
