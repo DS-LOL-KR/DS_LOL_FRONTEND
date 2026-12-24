@@ -536,32 +536,17 @@ body {
 ### 3.8 Position Icon + Label
 
 - 표기: `TOP / JUG / MID / ADC / SUP` (내전 배정용 값). 라이엇 원본값(`JUNGLE`, `BOTTOM` …)은 표시 전에 매핑.
-- 아이콘: 16px **추상 미니맵**. 세 라인(좌·상 외곽 = TOP, 대각선 = MID, 하·우 외곽 = BOT)을 25% 불투명도로 깔고, 해당 라인만 100%로 그린다. 공식 라인 아이콘 사용 금지.
-  - TOP: 좌+상 외곽선 / MID: 대각선 / ADC: 하+우 외곽선 / JUG: 정글 두 점 / SUP: 봇 코너 점 + 봇 라인
+- 아이콘: 16px **롤 공식 포지션 아이콘**(© Riot Games, 클라이언트 원본 SVG). 색은 원본 금색 대신 글자색(`currentColor`)을 따르고, 라인이 아닌 나머지 지도 부분은 35% 불투명도로 그린다.
 - ≤480px이거나 레드/블루 로스터를 좌우로 나란히 둘 때는 **아이콘만** 쓰고 약어는 `aria-label`로 옮긴다. 라벨까지 두면 이름이 한 글자씩 세로로 깨진다(표본 렌더링 확인). 이름은 `white-space: nowrap` + 말줄임.
 - 닫힌 사각 프레임 + 작은 채움 블록은 쓰지 않는다 — 테이블 안에서 **체크박스처럼 읽힌다**(표본 렌더링에서 확인).
 - 색: `currentColor`, 기본 `--text-secondary`. 라벨 12~13px secondary. 주 라인만 `--text-primary`로 강조 가능(색 금지).
 
-```html
-<span class="pos">
-  <svg class="pos-icon" viewBox="0 0 16 16" aria-hidden="true">
-    <g class="pos-base"><path d="M2.5 13.5V2.5h11" /><path d="M2.5 13.5h11v-11" /><path d="M3.5 12.5l9-9" /></g>
-    <path d="M2.5 13.5V2.5h11" />                                        <!-- TOP -->
-  </svg>
-  TOP
-</span>
-
-<!-- MID: <path d="M3.5 12.5l9-9" /> -->
-<!-- ADC: <path d="M2.5 13.5h11v-11" /> -->
-<!-- JUG: <circle cx="6" cy="6.5" r="1.4" class="fill" /><circle cx="10" cy="9.5" r="1.4" class="fill" /> -->
-<!-- SUP: <path d="M7 13.5h6.5V7" /><circle cx="13.5" cy="13.5" r="1.8" class="fill" /> -->
-```
+구현과 패스 데이터: `src/components/LaneIcon/LaneIcon.tsx` (viewBox `0 0 34 34`).
 
 ```css
 .pos { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--font-sans); color: var(--text-secondary); letter-spacing: 0.02em; }
-.pos-icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.pos-icon .pos-base { opacity: 0.25; }
-.pos-icon .fill { fill: currentColor; stroke: none; }
+.pos-icon { width: 16px; height: 16px; flex-shrink: 0; fill: currentColor; fill-rule: evenodd; }
+.pos-icon .pos-base { opacity: 0.35; }
 .pos.is-main { color: var(--text-primary); }
 .pos-compact { font-size: 0; gap: 0; } /* 아이콘만, 약어는 aria-label */
 ```
