@@ -2,57 +2,44 @@ import styled from 'styled-components';
 
 export type Lane = 'TOP' | 'JUG' | 'MID' | 'ADC' | 'SUP';
 
-// docs/design-system.md → Position Icon: an abstract minimap. All three lanes
-// are drawn faint and the player's lane at full strength — no official Riot
-// lane art. (A closed frame with a filled corner read as a checkbox in tables.)
+// docs/design-system.md → Position Icon: 롤 클라이언트의 공식 포지션 아이콘 (© Riot Games).
+// 원본: CommunityDragon rcp-fe-lol-static-assets/global/default/svg/position-*.svg
+// 원본의 금색 대신 글자색(currentColor)을 따르고, 라인이 아닌 나머지 지도 부분은 흐리게 그린다.
 const Svg = styled.svg`
   flex-shrink: 0;
-  color: currentColor;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: currentColor;
+  fill-rule: evenodd;
 `;
 
-const TOP_LANE = 'M2.5 13.5V2.5h11';
-const BOT_LANE = 'M2.5 13.5h11v-11';
-const MID_LANE = 'M3.5 12.5l9-9';
-
-function Highlight({ lane }: { lane: Lane }) {
-  switch (lane) {
-    case 'TOP':
-      return <path d={TOP_LANE} />;
-    case 'MID':
-      return <path d={MID_LANE} />;
-    case 'ADC':
-      return <path d={BOT_LANE} />;
-    case 'JUG':
-      return (
-        <g fill="currentColor" stroke="none">
-          <circle cx="6" cy="6.5" r="1.4" />
-          <circle cx="10" cy="9.5" r="1.4" />
-        </g>
-      );
-    case 'SUP':
-      return (
-        <>
-          <path d="M7 13.5h6.5V7" />
-          <circle cx="13.5" cy="13.5" r="1.8" fill="currentColor" stroke="none" />
-        </>
-      );
-  }
-}
+const PATHS: Record<Lane, { active: string; rest?: string }> = {
+  TOP: {
+    active: 'M4 4L4.003 28.045 9 23V9H23L28.045 4.003Z',
+    rest: 'M21,14H14v7h7V14Zm5-3V26L11.014,26l-4,4H30V7.016Z',
+  },
+  JUG: {
+    active:
+      'M25,3c-2.128,3.3-5.147,6.851-6.966,11.469A42.373,42.373,0,0,1,20,20a27.7,27.7,0,0,1,1-3C21,12.023,22.856,8.277,25,3ZM13,20c-1.488-4.487-4.76-6.966-9-9,3.868,3.136,4.422,7.52,5,12l3.743,3.312C14.215,27.917,16.527,30.451,17,31c4.555-9.445-3.366-20.8-8-28C11.67,9.573,13.717,13.342,13,20Zm8,5a15.271,15.271,0,0,1,0,2l4-4c0.578-4.48,1.132-8.864,5-12C24.712,13.537,22.134,18.854,21,25Z',
+  },
+  MID: {
+    active: 'M25 4L4 25V30H9L30 9V4Z',
+    rest: 'M30,12.968l-4.008,4L26,26H17l-4,4H30ZM16.979,8L21,4H4V20.977L8,17,8,8h8.981Z',
+  },
+  ADC: {
+    active: 'M29.997 5.955L25 11V25H11L5.955 29.997 30 30Z',
+    rest: 'M13,20h7V13H13v7ZM4,4V26.984l3.955-4L8,8,22.986,8l4-4H4Z',
+  },
+  SUP: {
+    active:
+      'M26,13c3.535,0,8-4,8-4H23l-3,3,2,7,5-2-3-4h2ZM22,5L20.827,3H13.062L12,5l5,6Zm-5,9-1-1L13,28l4,3,4-3L18,13ZM11,9H0s4.465,4,8,4h2L7,17l5,2,2-7Z',
+  },
+};
 
 export function LaneIcon({ lane, size = 16 }: { lane: Lane; size?: number }) {
+  const { active, rest } = PATHS[lane];
   return (
-    <Svg width={size} height={size} viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={lane}>
-      <g opacity={0.25}>
-        <path d={TOP_LANE} />
-        <path d={BOT_LANE} />
-        <path d={MID_LANE} />
-      </g>
-      <Highlight lane={lane} />
+    <Svg width={size} height={size} viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={lane}>
+      {rest && <path d={rest} opacity={0.35} />}
+      <path d={active} />
     </Svg>
   );
 }
