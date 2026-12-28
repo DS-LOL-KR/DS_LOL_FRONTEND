@@ -36,7 +36,7 @@ const RATING_OPTIONS: RatingOption[] = ['아쉬웠습니다', '무난했습니�
 const RATING_SCORE: Record<RatingOption, 1 | 2 | 3 | 4 | 5> = { 아쉬웠습니다: 1, 무난했습니다: 3, 좋았습니다: 5 };
 
 // TODO: no design frame covers a standalone match-detail page yet (the Figma file
-// only has AI 팀 구성 / 사용자 평가) — this view is assembled from the /matches/:id
+// only has 자동 팀 구성 / 사용자 평가) — this view is assembled from the /matches/:id
 // and /matches/:id/mmr-changes API shapes until a real design lands. Side
 // ('A'/'B') is page-local display shorthand for the real TEAM_A/TEAM_B fields.
 type Side = 'A' | 'B';

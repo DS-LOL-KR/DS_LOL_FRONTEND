@@ -271,7 +271,7 @@ function MatchupPreview() {
       <SectionHeader
         as="h3"
         icon={<Icon name="matches" />}
-        title="AI 팀 구성 결과 (예시)"
+        title="자동 팀 구성 결과 (예시)"
         
       />
       <Balance>
@@ -311,7 +311,7 @@ export function LoginPage() {
 
           <Description>
             DS_LOL은 League of Legends 그룹을 만들어 그룹원의 라이엇 전적을 기반으로 티어를 매기고,
-            AI가 MMR과 선호 라인을 고려해 내전 팀을 자동으로 구성해주는 서비스입니다.
+            MMR과 선호 라인을 고려해 내전 팀을 자동으로 구성해주는 서비스입니다.
           </Description>
 
           <ButtonRow>

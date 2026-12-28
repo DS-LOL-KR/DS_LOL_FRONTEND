@@ -373,7 +373,7 @@ export function TeamFormationPage() {
     (p) => p.preferredPosition && p.assignedPosition === p.preferredPosition,
   ).length;
 
-  // "커스텀" 모드에 실제 기능이 없다는 문의로 추가(2026-09-13) — AI 배정 결과를
+  // "커스텀" 모드에 실제 기능이 없다는 문의로 추가(2026-09-13) — 자동 배정 결과를
   // 그대로 쓰는 대신 직접 팀을 옮길 수 있게 함. PATCH /matches/:id/teams가 원래
   // 부분 배정 변경(바뀐 사람만)을 받고, teamAnalysis도 매번 현재 배정 기준으로
   // 새로 계산되게 설계돼 있어서, 이 참가자 하나만 보내도 지표(밸런스%/평균 MMR/
@@ -446,7 +446,7 @@ export function TeamFormationPage() {
         ? `그룹원이 ${MATCH_PARTICIPANTS_MAX}명을 넘어 자동으로 팀을 짤 수 없습니다. 새 내전 화면에서 참여자를 최대 ${MATCH_PARTICIPANTS_MAX}명까지 골라 주십시오.`
         : (matchLoading || isGenerating) && participants.length === 0
         ? isGenerating
-          ? 'AI가 팀을 구성하고 있습니다...'
+          ? '팀을 구성하고 있습니다...'
           : '불러오는 중...'
         : null;
 
@@ -562,7 +562,7 @@ export function TeamFormationPage() {
         {analysis && analysis.reasoning.length > 0 && (
           <Col $span={12}>
             <Card>
-              <SectionHeader icon={<Icon name="chat" />} title="구성 근거" hint="AI가 이렇게 나눈 이유입니다" />
+              <SectionHeader icon={<Icon name="chat" />} title="구성 근거" hint="팀을 이렇게 나눈 이유입니다" />
               <ReasonList>
                 {analysis.reasoning.map((line, i) => (
                   <ReasonRow key={i}>{line}</ReasonRow>
