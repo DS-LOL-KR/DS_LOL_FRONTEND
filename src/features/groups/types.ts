@@ -19,11 +19,11 @@ export interface Group {
   ownerId: number;
   gameId: number;
   inviteCode: string;
-  // 팀 구성 완료/내전 종료 알림을 보낼 디스코드 웹후크 URL — 그룹장이 설정,
-  // 안 하면 null(알림 없음).
-  discordWebhookUrl: string | null;
+  // 팀 구성 완료/내전 종료 알림을 보낼 디스코드 채널 ID — 그룹장이 디스코드에서
+  // /알림채널로만 정함(웹 API 없음). 안 정했거나 서버 연동을 해제하면 null(알림 없음).
+  discordChannelId: string | null;
   // /티어표 등 슬래시 명령어가 "이 서버가 어느 그룹인지" 찾는 데 쓰는 디스코드
-  // 서버(길드) ID — discordWebhookUrl과 반대 방향 연동. "봇 초대" 버튼으로 자동
+  // 서버(길드) ID. "봇 초대" 버튼으로 자동
   // 채워지거나(2026-09-18), 아직 안 했으면 null.
   discordGuildId: string | null;
   createdAt: string;
@@ -54,11 +54,6 @@ export interface JoinGroupRequest {
 
 export interface TransferOwnerRequest {
   newOwnerId: number;
-}
-
-export interface UpdateDiscordWebhookRequest {
-  // null을 보내면 알림 끄기(연동 해제).
-  webhookUrl: string | null;
 }
 
 // PATCH /groups/:id/discord-guild — 지금은 해제(null)만 씀. 디스코드에서 봇을 추방해도

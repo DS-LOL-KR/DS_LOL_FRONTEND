@@ -12,7 +12,6 @@ import {
   refreshInviteCode,
   transferOwner,
   updateDiscordGuild,
-  updateDiscordWebhook,
 } from './api';
 import type {
   CreateGroupRequest,
@@ -20,7 +19,6 @@ import type {
   GroupMember,
   JoinGroupRequest,
   TransferOwnerRequest,
-  UpdateDiscordWebhookRequest,
 } from './types';
 import { useTierTable } from '../tiers/hooks';
 import { clearActiveGroupIdIfMatches } from '../../utils/activeGroup';
@@ -107,14 +105,6 @@ export function useTransferOwner(groupId: number) {
   return useMutation({
     mutationFn: (payload: TransferOwnerRequest) => transferOwner(groupId, payload),
     // Same reasoning as useRefreshInviteCode — the response has no `members`.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['groups', groupId] }),
-  });
-}
-
-export function useUpdateDiscordWebhook(groupId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: UpdateDiscordWebhookRequest) => updateDiscordWebhook(groupId, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['groups', groupId] }),
   });
 }

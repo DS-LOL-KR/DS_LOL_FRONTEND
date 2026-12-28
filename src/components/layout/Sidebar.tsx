@@ -389,7 +389,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   useEffect(() => setMembersExpanded(false), [activeGroupId]);
   const visible = membersExpanded ? sorted : sorted.slice(0, MEMBER_LIMIT);
   const hidden = sorted.length - Math.min(sorted.length, MEMBER_LIMIT);
-  const discordOn = Boolean(group?.discordGuildId || group?.discordWebhookUrl);
+  const discordOn = Boolean(group?.discordGuildId);
 
   return (
     <Aside aria-label="사이드바">

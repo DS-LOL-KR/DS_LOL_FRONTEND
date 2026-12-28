@@ -29,7 +29,7 @@ export function PrivacyPage() {
       <List>
         <li>디스코드 사용자 ID</li>
         <li>그룹에 연결한 디스코드 서버 ID, 내전 메시지의 채널·메시지 ID</li>
-        <li>그룹장이 등록한 디스코드 웹후크 주소</li>
+        <li>그룹장이 지정한 디스코드 알림 채널 ID</li>
       </List>
       <SubHeading>서비스 이용 과정에서 생성되는 정보</SubHeading>
       <List>

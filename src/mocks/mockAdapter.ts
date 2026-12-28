@@ -62,7 +62,7 @@ const groups: GroupDetail[] = [
     ownerId: ME,
     gameId: 1,
     inviteCode: 'FRI-24LOL',
-    discordWebhookUrl: null,
+    discordChannelId: null,
     discordGuildId: '000000000000000777',
     createdAt: daysAgo(90),
     members: PEOPLE.map((p, i) => ({
@@ -80,7 +80,7 @@ const groups: GroupDetail[] = [
     ownerId: 3,
     gameId: 1,
     inviteCode: 'ARAM-WKND',
-    discordWebhookUrl: null,
+    discordChannelId: null,
     discordGuildId: null,
     createdAt: daysAgo(40),
     members: [1, 3, 5, 8, 9, 11].map((id, i) => ({
@@ -425,7 +425,7 @@ const routes: [string, RegExp, Handler][] = [
         ownerId: ME,
         gameId: Number(b.gameId ?? 1),
         inviteCode: 'NEW-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
-        discordWebhookUrl: null,
+        discordChannelId: null,
         discordGuildId: null,
         createdAt: new Date().toISOString(),
         members: [{ id: 999, groupId: groups.length + 1, userId: ME, role: 'OWNER', joinedAt: new Date().toISOString(), user: { id: ME, nickname: users[ME].nickname, profileImageUrl: null } }],
@@ -452,8 +452,7 @@ const routes: [string, RegExp, Handler][] = [
     g.inviteCode = 'FRI-' + Math.random().toString(36).slice(2, 7).toUpperCase();
     return { group: bareGroup(g) };
   }],
-  ['patch', /^\/groups\/(\d+)\/discord-webhook$/, (m, b) => ({ group: bareGroup(Object.assign(findGroup(m[1]), { discordWebhookUrl: (b.webhookUrl as string | null) ?? null })) })],
-  ['patch', /^\/groups\/(\d+)\/discord-guild$/, (m) => ({ group: bareGroup(Object.assign(findGroup(m[1]), { discordGuildId: null })) })],
+  ['patch', /^\/groups\/(\d+)\/discord-guild$/, (m) => ({ group: bareGroup(Object.assign(findGroup(m[1]), { discordGuildId: null, discordChannelId: null })) })],
   ['patch', /^\/groups\/(\d+)\/owner$/, (m, b) => {
     const g = findGroup(m[1]);
     const to = Number(b.newOwnerId);

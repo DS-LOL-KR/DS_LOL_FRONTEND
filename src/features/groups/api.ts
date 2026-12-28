@@ -7,7 +7,6 @@ import type {
   Membership,
   TransferOwnerRequest,
   UpdateDiscordGuildRequest,
-  UpdateDiscordWebhookRequest,
 } from './types';
 
 export async function getGroups(): Promise<Group[]> {
@@ -49,11 +48,6 @@ export async function leaveGroup(groupId: number): Promise<void> {
 
 export async function transferOwner(groupId: number, payload: TransferOwnerRequest): Promise<Group> {
   const { data } = await apiClient.patch<{ group: Group }>(`/groups/${groupId}/owner`, payload);
-  return data.group;
-}
-
-export async function updateDiscordWebhook(groupId: number, payload: UpdateDiscordWebhookRequest): Promise<Group> {
-  const { data } = await apiClient.patch<{ group: Group }>(`/groups/${groupId}/discord-webhook`, payload);
   return data.group;
 }
 
