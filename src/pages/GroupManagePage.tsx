@@ -13,7 +13,6 @@ import { Modal } from '../components/Modal/Modal';
 import { Table } from '../components/Table/Table';
 import type { Column } from '../components/Table/Table';
 import { Avatar } from '../components/Avatar/Avatar';
-import { Input } from '../components/Input/Input';
 import { LaneLabel } from '../components/LaneIcon/LaneIcon';
 import {
   useDeleteGroup,
@@ -24,7 +23,6 @@ import {
   useRefreshInviteCode,
   useTransferOwner,
   useUnlinkDiscordGuild,
-  useUpdateDiscordWebhook,
 } from '../features/groups/hooks';
 import type { GroupMember } from '../features/groups/types';
 import { useMe } from '../features/auth/hooks';
@@ -113,6 +111,11 @@ const StatusLine = styled.span`
   align-items: center;
   gap: var(--space-2);
   font: ${({ theme }) => theme.type.label};
+  color: ${({ theme }) => theme.color.text.secondary};
+`;
+
+const RowGuide = styled.p`
+  font: ${({ theme }) => theme.type.caption};
   color: ${({ theme }) => theme.color.text.secondary};
 `;
 
@@ -232,32 +235,42 @@ export function GroupManagePage() {
   const transferOwner = useTransferOwner(numericGroupId);
   const refreshInviteCode = useRefreshInviteCode(numericGroupId);
   const leaveGroup = useLeaveGroup(numericGroupId);
-  const updateDiscordWebhook = useUpdateDiscordWebhook(numericGroupId);
   const discordInviteUrl = useDiscordInviteUrl(numericGroupId);
   const unlinkDiscordGuild = useUnlinkDiscordGuild(numericGroupId);
   const [unlinkGuildOpen, setUnlinkGuildOpen] = useState(false);
 
   // 디스코드 OAuth 콜백(discord.controller.ts handleOAuthCallback)이 성공/실패를
   // 쿼리로 알려주며 이 화면으로 돌려보냄 — 한 번 보여준 뒤엔 새로고침해도 다시
-  // 안 뜨게 쿼리를 지움.
+  // 안 뜨게 쿼리를 지움. 쿼리를 지워도 안내가 남아 있도록 첫 값을 state로 붙잡아 둠.
   const [searchParams, setSearchParams] = useSearchParams();
-  const discordLinked = searchParams.get('discordLinked') === '1';
-  const discordLinkError = searchParams.get('discordLinkError') === '1';
+  const [discordLinked] = useState(() => searchParams.get('discordLinked') === '1');
+  const [discordLinkError] = useState(() => searchParams.get('discordLinkError') === '1');
   useEffect(() => {
     if (!discordLinked && !discordLinkError) return;
     const next = new URLSearchParams(searchParams);
     next.delete('discordLinked');
     next.delete('discordLinkError');
     setSearchParams(next, { replace: true });
+    // 디스코드로 나가기 전에 저장된 캐시가 남아 "연동 안 됨"으로 보이지 않게 새로 받음.
+    if (discordLinked) groupQuery.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 알림 채널은 디스코드에서 정하고 돌아오므로, 아직 안 정한 동안은 창으로 돌아올 때 다시 확인.
+  const waitingForChannel = Boolean(group?.discordGuildId && !group.discordChannelId);
+  const { refetch: refetchGroup } = groupQuery;
+  useEffect(() => {
+    if (!waitingForChannel) return;
+    const onFocus = () => void refetchGroup();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [waitingForChannel, refetchGroup]);
 
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [kickTarget, setKickTarget] = useState<GroupMember | null>(null);
   const [transferTarget, setTransferTarget] = useState<GroupMember | null>(null);
-  const [webhookInput, setWebhookInput] = useState('');
 
   useEffect(() => {
     if (groupId) setActiveGroupId(groupId);
@@ -265,10 +278,6 @@ export function GroupManagePage() {
 
   useEffect(() => {
     if (group) setInviteCode(group.inviteCode);
-  }, [group]);
-
-  useEffect(() => {
-    if (group) setWebhookInput(group.discordWebhookUrl ?? '');
   }, [group]);
 
   const isViewerOwner = group !== undefined && me !== undefined && group.ownerId === me.id;
@@ -291,16 +300,6 @@ export function GroupManagePage() {
   const handleTransferConfirmed = () => {
     if (!transferTarget) return;
     transferOwner.mutate({ newOwnerId: transferTarget.userId }, { onSuccess: () => setTransferTarget(null) });
-  };
-
-  const handleSaveDiscordWebhook = () => {
-    const trimmed = webhookInput.trim();
-    updateDiscordWebhook.mutate({ webhookUrl: trimmed || null });
-  };
-
-  const handleClearDiscordWebhook = () => {
-    setWebhookInput('');
-    updateDiscordWebhook.mutate({ webhookUrl: null });
   };
 
   const handleKickConfirmed = () => {
@@ -453,38 +452,30 @@ export function GroupManagePage() {
                 <Rows>
                   <RaisedRow>
                     <HintRow>
-                      <RowLabel as="label" htmlFor="discord-webhook">
-                        디스코드 알림
-                      </RowLabel>
-                      <InfoTip>등록하면 팀 구성/내전 종료 결과가 이 채널로 자동 전송됩니다</InfoTip>
+                      <RowLabel>디스코드 알림</RowLabel>
+                      <InfoTip>팀 구성과 내전 결과를 디스코드 채널로 보냅니다. 채널은 그룹장이 디스코드에서 정합니다</InfoTip>
                     </HintRow>
-                    <Input
-                      id="discord-webhook"
-                      value={webhookInput}
-                      onChange={(e) => setWebhookInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSaveDiscordWebhook();
-                      }}
-                      placeholder="https://discord.com/api/webhooks/..."
-                      aria-invalid={updateDiscordWebhook.isError || undefined}
-                    />
-                    <RowActions>
-                      <Button $size="sm" onClick={handleSaveDiscordWebhook} disabled={updateDiscordWebhook.isPending}>
-                        저장
-                      </Button>
-                      {group?.discordWebhookUrl && (
-                        <Button
-                          $variant="ghost"
-                          $size="sm"
-                          onClick={handleClearDiscordWebhook}
-                          disabled={updateDiscordWebhook.isPending}
-                        >
-                          끄기
-                        </Button>
-                      )}
-                    </RowActions>
-                    {updateDiscordWebhook.isError && (
-                      <InlineError>{updateDiscordWebhook.error.message || '디스코드 웹후크 설정에 실패했습니다'}</InlineError>
+                    {/* 알림 채널은 디스코드의 /알림채널 명령어로만 바꿀 수 있음 (BACKEND#21) */}
+                    {group?.discordGuildId ? (
+                      <>
+                        <StatusLine>
+                          <Dot $on={Boolean(group.discordChannelId)} />
+                          {group.discordChannelId ? '알림 켜짐' : '알림 꺼짐'}
+                        </StatusLine>
+                        <RowGuide>
+                          {group.discordChannelId
+                            ? '채널을 바꾸려면 다른 채널에서 /알림채널을 입력해 주십시오'
+                            : '디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오'}
+                        </RowGuide>
+                      </>
+                    ) : (
+                      <>
+                        <StatusLine>
+                          <Dot $on={false} />
+                          알림 꺼짐
+                        </StatusLine>
+                        <RowGuide>먼저 디스코드 봇을 초대해 주십시오</RowGuide>
+                      </>
                     )}
                   </RaisedRow>
                   <RaisedRow>
@@ -492,7 +483,7 @@ export function GroupManagePage() {
                       <RowLabel>디스코드 명령어</RowLabel>
                       <InfoTip>
                         {group?.discordGuildId
-                          ? '디스코드 서버에서 /티어표, /내전모집, /전적, /내전결과 명령어를 쓸 수 있습니다'
+                          ? '디스코드 서버에서 /티어표, /내전모집, /전적, /내전결과, /알림채널 명령어를 쓸 수 있습니다'
                           : '봇을 서버에 초대하면 그 서버가 자동으로 이 그룹에 연동됩니다'}
                       </InfoTip>
                     </HintRow>
@@ -533,7 +524,12 @@ export function GroupManagePage() {
               {discordInviteUrl.isError && (
                 <InlineError>{discordInviteUrl.error.message || '초대 링크를 만들지 못했습니다'}</InlineError>
               )}
-              {discordLinked && <InlineSuccess>디스코드 서버가 이 그룹에 연동되었습니다.</InlineSuccess>}
+              {discordLinked && group?.discordGuildId && (
+                <InlineSuccess>
+                  디스코드 서버가 이 그룹에 연동되었습니다.
+                  {!group.discordChannelId && ' 이제 디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오.'}
+                </InlineSuccess>
+              )}
               {discordLinkError && (
                 <InlineError>디스코드 연동에 실패했습니다. 서버 선택을 취소했거나 권한이 없을 수 있습니다 — 다시 시도해 주십시오.</InlineError>
               )}

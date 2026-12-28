@@ -381,7 +381,7 @@ export function MatchCreatePage() {
         </div>
         <HeaderActions>
           <Button $variant="primary" onClick={handleCreate} disabled={createMatch.isPending}>
-            AI로 팀 짜기
+            자동으로 팀 짜기
           </Button>
         </HeaderActions>
       </Header>
@@ -473,7 +473,7 @@ export function MatchCreatePage() {
 
           <Card>
             <SectionHeader icon={<Icon name="settings" />} title="내전 설정"
-              hint="AI가 그룹 내부 티어를 기준으로 팀을 자동 배정합니다 (다음 화면에서 팀을 직접 조정할 수 있습니다)"
+              hint="그룹 내부 티어를 기준으로 팀을 자동 배정합니다 (다음 화면에서 팀을 직접 조정할 수 있습니다)"
             />
             <Field>
               <FieldLabel>게임 종목</FieldLabel>
