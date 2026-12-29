@@ -205,7 +205,7 @@ const evaluated: Record<number, number[]> = { 23: [2, 3] };
 /* ───────── Tiers ───────── */
 function tierRows(groupId: number): TierEntry[] {
   const g = groups.find((x) => x.id === groupId)!;
-  const ranked = g.members.map((m) => person(m.userId)).sort((a, b) => b.mmr - a.mmr);
+  const ranked = g.members.map((m) => person(m.userId)).filter((p) => isLinked(p.id)).sort((a, b) => b.mmr - a.mmr);
   const finished = matches.filter((m) => m.groupId === groupId && m.status === 'FINISHED');
   return ranked.flatMap((p, idx) => {
     const tier = (Math.min(5, Math.floor((idx / ranked.length) * 5) + 1)) as TierEntry['tier'];
@@ -235,6 +235,11 @@ function tierRows(groupId: number): TierEntry[] {
 }
 
 /* ───────── Game account / stats ───────── */
+// 처음 온 사람 화면 확인용 — 프로필에서 연동 해제하면 새로고침해도(같은 탭) 미연동으로 남음.
+const UNLINKED_KEY = 'mock-riot-unlinked';
+const isMeLinked = () => sessionStorage.getItem(UNLINKED_KEY) !== '1';
+const isLinked = (id: number) => (id === ME ? isMeLinked() : person(id).rank !== null);
+
 const account: GameAccount = {
   id: 501,
   userId: ME,
@@ -373,9 +378,13 @@ const routes: [string, RegExp, Handler][] = [
       ],
     }),
   ],
-  ['get', /^\/users\/me\/game-accounts$/, () => ({ accounts: [account] })],
-  ['post', /^\/users\/me\/game-accounts$/, () => ({ account })],
-  ['delete', /^\/users\/me\/game-accounts\/\d+$/, () => ({})],
+  ['get', /^\/users\/me\/game-accounts$/, () => ({ accounts: isMeLinked() ? [account] : [] })],
+  ['post', /^\/users\/me\/game-accounts$/, (_m, b) => {
+    sessionStorage.removeItem(UNLINKED_KEY);
+    account.gameNickname = `${b.gameName}#${b.tagLine}`;
+    return { account };
+  }],
+  ['delete', /^\/users\/me\/game-accounts\/\d+$/, () => (sessionStorage.setItem(UNLINKED_KEY, '1'), {})],
   ['post', /^\/game-accounts\/\d+\/refresh$/, () => ({ stats: { ...account.stats!, updatedAt: new Date().toISOString() } })],
   [
     'get',
@@ -467,7 +476,7 @@ const routes: [string, RegExp, Handler][] = [
     (m, _b, q) => {
       findGroup(m[1]);
       const rows = tierRows(Number(m[1]));
-      return { tiers: q.position ? rows.filter((r) => r.position === q.position) : rows, lastUpdatedAt: daysAgo(0, 3) };
+      return { tiers: q.position ? rows.filter((r) => r.position === q.position) : rows, members: findGroup(m[1]).members.filter((x) => isLinked(x.userId)).map((x) => ({ userId: x.userId })), lastUpdatedAt: daysAgo(0, 3) };
     },
   ],
   [

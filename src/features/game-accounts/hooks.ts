@@ -23,6 +23,12 @@ export function useMyGameAccounts() {
   return useQuery({ queryKey: ['game-accounts'], queryFn: getMyGameAccounts, staleTime: STALE_TIME.account });
 }
 
+// 롤 계정을 연동했는지 — 아직 모르면(불러오는 중·실패) undefined.
+export function useHasLolAccount(): boolean | undefined {
+  const { data } = useMyGameAccounts();
+  return data?.some((a) => a.game.code === 'LOL');
+}
+
 // 연동 버튼만 눌러도 티어/전적까지 바로 채워지길 원하는 피드백으로, link 성공 직후
 // 그 계정 id로 refresh+sync까지 이어서 실행함 (순서는 useFullSyncGameAccount와 동일한
 // 이유로 refresh 먼저 — 라인별 MMR 계산이 그 시점의 internal_mmr을 기준선으로 씀).
@@ -36,13 +42,18 @@ export function useLinkAndSyncGameAccount() {
     mutationFn: async (payload: LinkGameAccountRequest & { gameCode: string }) => {
       const { gameCode, ...body } = payload;
       const account = await linkGameAccount(body);
-      if (gameCode === 'LOL') {
+      if (gameCode !== 'LOL') return { account, synced: false };
+      // 연동은 됐는데 전적만 못 가져온 경우(라이엇 API 제한 등)를 연동 실패로 보여주면, 다시 눌렀을 때
+      // 409 "이미 연결된 계정"으로 막혀서 성공으로 보고 synced로만 알림.
+      try {
         await refreshGameAccount(account.id);
         await syncMatchHistory(account.id);
+        return { account, synced: true };
+      } catch {
+        return { account, synced: false };
       }
-      return account;
     },
-    onSuccess: (account) => {
+    onSuccess: ({ account }) => {
       queryClient.invalidateQueries({ queryKey: ['game-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['game-accounts', account.id, 'match-history'] });
       queryClient.invalidateQueries({ queryKey: ['game-accounts', account.id, 'stats'] });

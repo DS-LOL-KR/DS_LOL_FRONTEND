@@ -300,6 +300,13 @@ export function MatchCreatePage() {
     });
   }
 
+  const linkedMembers = tierTable?.members;
+  const unlinkedUserIds = new Set(
+    linkedMembers
+      ? (group?.members ?? []).map((m) => m.userId).filter((id) => !linkedMembers.some((l) => l.userId === id))
+      : [],
+  );
+
   // 티어 순(1티어 먼저)으로 보여줌 — 미확인(연동 안 됐거나 전적 없음)은 맨 뒤.
   const sortedMembers = [...(group?.members ?? [])].sort((a, b) => {
     const tierA = memberInfoByUserId.get(a.userId)?.tier ?? 6;
@@ -428,7 +435,7 @@ export function MatchCreatePage() {
                             <Muted>—</Muted>
                           </LaneFull>
                         )}
-                        {info?.tier ? <Badge tier={info.tier} /> : <Badge>미확인</Badge>}
+                        {info?.tier ? <Badge tier={info.tier} /> : <Badge>{unlinkedUserIds.has(m.userId) ? '미연동' : '미확인'}</Badge>}
                         <MemberMmr>{info?.mmr != null ? info.mmr.toLocaleString() : <Muted>—</Muted>}</MemberMmr>
                       </MemberMeta>
                     </MemberCell>
