@@ -380,6 +380,9 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       active: pathname.endsWith('/manage'),
       needsGroup: true,
     },
+    ...(me?.isAdmin
+      ? [{ key: 'admin', label: '관리자', icon: 'user' as const, to: '/admin', active: pathname === '/admin' }]
+      : []),
   ];
 
   // MMR 높은 순, 계정 미연동(null)은 뒤로.
