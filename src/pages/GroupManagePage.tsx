@@ -331,7 +331,14 @@ export function GroupManagePage() {
       key: 'internalTier',
       header: '내부 티어',
       width: 96,
-      render: (m) => (m.internalTier ? <Badge tier={m.internalTier} /> : <NoAction>—</NoAction>),
+      render: (m) =>
+        m.internalTier ? (
+          <Badge tier={m.internalTier} />
+        ) : m.unlinked ? (
+          <Badge>미연동</Badge>
+        ) : (
+          <NoAction>—</NoAction>
+        ),
     },
     {
       key: 'mainLane',
@@ -398,7 +405,7 @@ export function GroupManagePage() {
               inset
               icon={<Icon name="groups" />}
               title="멤버"
-              hint="MMR은 계정 전체 기준입니다. — 표시는 아직 라이엇 계정을 연동하지 않았거나 전적이 동기화되지 않은 그룹원입니다"
+              hint="MMR은 계정 전체 기준입니다. 미연동은 아직 라이엇 계정을 연동하지 않은 그룹원이며, 팀을 짤 때 기본 MMR로 계산됩니다"
             />
             {transferOwner.isError && (
               <CardMessages>

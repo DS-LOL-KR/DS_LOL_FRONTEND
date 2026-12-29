@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { CharCount, Input, Textarea } from '../components/Input/Input';
-import { BIO_MAX, NICKNAME_MAX, RIOT_GAME_NAME_MAX, RIOT_TAG_LINE_MAX } from '../utils/inputLimits';
+import { BIO_MAX, NICKNAME_MAX } from '../utils/inputLimits';
+import { RIOT_ID_INPUT_MAX, parseRiotId } from '../utils/riotId';
 import { Button } from '../components/Button/Button';
 import { Modal } from '../components/Modal/Modal';
 import { LaneLabel } from '../components/LaneIcon/LaneIcon';
@@ -392,19 +393,9 @@ export function ProfileSetupPage() {
 
   const handleLinkGameAccount = () => {
     if (linkingGameId === null || !riotIdInput.trim()) return;
-    const [rawGameName = '', rawTagLine = ''] = riotIdInput.split('#');
-    const gameName = rawGameName.trim();
-    const tagLine = rawTagLine.trim();
-    if (!gameName || !tagLine) {
-      setLinkError('"이름#태그" 형식으로 입력해 주십시오 (예: Hide on bush#KR1)');
-      return;
-    }
-    if (gameName.length > RIOT_GAME_NAME_MAX) {
-      setLinkError(`라이엇 이름은 ${RIOT_GAME_NAME_MAX}자까지입니다`);
-      return;
-    }
-    if (tagLine.length > RIOT_TAG_LINE_MAX) {
-      setLinkError(`태그는 ${RIOT_TAG_LINE_MAX}자까지입니다`);
+    const parsed = parseRiotId(riotIdInput);
+    if ('error' in parsed) {
+      setLinkError(parsed.error);
       return;
     }
     setLinkError(null);
@@ -412,7 +403,7 @@ export function ProfileSetupPage() {
     // 연동까지만) gameCode로 분기함 — useLinkAndSyncGameAccount 참고.
     const gameCode = games?.find((g) => g.id === linkingGameId)?.code ?? '';
     linkGameAccount.mutate(
-      { gameId: linkingGameId, gameName, tagLine, gameCode },
+      { gameId: linkingGameId, gameCode, ...parsed },
       {
         onSuccess: () => {
           setLinkingGameId(null);
@@ -649,7 +640,7 @@ export function ProfileSetupPage() {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleLinkGameAccount();
           }}
           placeholder="Hide on bush#KR1"
-          maxLength={RIOT_GAME_NAME_MAX + 1 + RIOT_TAG_LINE_MAX}
+          maxLength={RIOT_ID_INPUT_MAX}
           aria-label="라이엇 ID (이름#태그)"
           aria-invalid={linkError ? true : undefined}
           autoFocus

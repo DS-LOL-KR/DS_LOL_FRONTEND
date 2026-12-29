@@ -162,6 +162,7 @@ export function useGroupMembers(groupId: number) {
         internalTier: mainRow?.tier ?? null,
         mainLane,
         mmr: mainRow?.internalMmr ?? null,
+        unlinked: tierRows?.members ? !tierRows.members.some((m) => m.userId === membership.userId) : false,
         joinedAt: membership.joinedAt,
       };
     });

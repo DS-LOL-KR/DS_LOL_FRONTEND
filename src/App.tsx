@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
 import { useMe } from './features/auth/hooks';
@@ -6,7 +6,9 @@ import { LoginPage } from './pages/LoginPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { useHasLolAccount, useMyGameAccounts } from './features/game-accounts/hooks';
 import { consumeReturnTo, saveReturnTo } from './utils/returnTo';
+import { markRiotLinkPrompted, wasRiotLinkPrompted } from './utils/riotLinkPrompt';
 
 // 로그인/개인정보/404는 첫 화면이라 바로 불러오고, 나머지 페이지는 들어갈 때 청크로 받아요.
 const ProfileSetupPage = lazy(() => import('./pages/ProfileSetupPage').then((m) => ({ default: m.ProfileSetupPage })));
@@ -19,6 +21,7 @@ const MatchResultPage = lazy(() => import('./pages/MatchResultPage').then((m) =>
 const MatchHistoryPage = lazy(() => import('./pages/MatchHistoryPage').then((m) => ({ default: m.MatchHistoryPage })));
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage').then((m) => ({ default: m.UserProfilePage })));
+const RiotLinkPage = lazy(() => import('./pages/RiotLinkPage').then((m) => ({ default: m.RiotLinkPage })));
 const DiscordLinkPage = lazy(() => import('./pages/DiscordLinkPage').then((m) => ({ default: m.DiscordLinkPage })));
 
 const spin = keyframes`
@@ -69,16 +72,37 @@ function RootGate() {
 
 // 로그인 직후 OAuth 콜백이 떨어진 첫 화면에서, 로그인 전에 적어둔 원래 주소가 있으면
 // 그리로 보냄 (utils/returnTo.ts).
-function ReturnToRedirect() {
+function ReturnToRedirect({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   useEffect(() => {
     const target = consumeReturnTo();
     if (target && target !== pathname + search) navigate(target, { replace: true });
+    onDone();
     // 세션이 확인된 직후 한 번만.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
+}
+
+// 라이엇 계정을 안 연동한 사람을 /link-riot으로 한 번 보냄 — 연동하는 곳이 프로필 설정 안쪽이라
+// 처음 온 사람이 모르고 지나쳤음(2026-12-29). 연동했거나 "나중에 하기"를 누른 사람은 기록이 남아
+// 계정 목록을 기다리지 않고 바로 통과함.
+// /discord/link는 링크가 10분이면 만료돼서, /onboarding은 거기서도 연동할 수 있어서 막지 않음.
+const RIOT_LINK_EXEMPT = ['/link-riot', '/onboarding', '/discord/link'];
+
+function RiotLinkGate({ userId }: { userId: number }) {
+  const { pathname, search } = useLocation();
+  const { isPending } = useMyGameAccounts();
+  const hasLolAccount = useHasLolAccount();
+  useEffect(() => {
+    if (hasLolAccount) markRiotLinkPrompted(userId);
+  }, [hasLolAccount, userId]);
+
+  if (RIOT_LINK_EXEMPT.includes(pathname) || wasRiotLinkPrompted(userId)) return <Outlet />;
+  if (isPending) return <SessionCheck />;
+  if (hasLolAccount === false) return <Navigate to="/link-riot" state={{ from: pathname + search }} replace />;
+  return <Outlet />;
 }
 
 // Every route besides "/", "/login", "/privacy", "/terms" and the 404 catch-all needs a
@@ -87,6 +111,7 @@ function ReturnToRedirect() {
 function RequireAuth() {
   const { data, isPending, isError } = useMe();
   const { pathname, search } = useLocation();
+  const [returnChecked, setReturnChecked] = useState(false);
   // isLoading이 아니라 isPending — 새로고침 직후 저장된 캐시를 복원하는 동안에는 요청이 멈춰 있어
   // isLoading이 false라, 그대로 두면 세션 확인 전에 /login으로 튕겨요.
   if (isPending) return <SessionCheck />;
@@ -96,8 +121,9 @@ function RequireAuth() {
   }
   return (
     <>
-      <ReturnToRedirect />
-      <Outlet />
+      <ReturnToRedirect onDone={() => setReturnChecked(true)} />
+      {/* 원래 주소로 돌아간 다음에 확인해야, 연동을 마치고 그 주소로 다시 보낼 수 있음 */}
+      {returnChecked && <RiotLinkGate userId={data.id} />}
     </>
   );
 }
@@ -122,6 +148,7 @@ function App() {
             <Route path="/matches/:id" element={<MatchResultPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/users/:id" element={<UserProfilePage />} />
+            <Route path="/link-riot" element={<RiotLinkPage />} />
             <Route path="/discord/link" element={<DiscordLinkPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />

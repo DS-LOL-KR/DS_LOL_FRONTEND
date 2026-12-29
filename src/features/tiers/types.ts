@@ -27,6 +27,9 @@ export interface TierEntry {
 
 export interface TierTable {
   tiers: TierEntry[];
+  // 게임 계정을 연동한 그룹원만 들어 있음 — tiers는 라인 기록이 없으면 연동했어도 줄이 없어서
+  // 미연동 여부는 이걸로 봐야 함. 예전에 저장된 캐시에는 없을 수 있음.
+  members?: { userId: number }[];
   // Most recent game_account stats update among the group's linked accounts —
   // null if nobody in the group has a linked account yet.
   lastUpdatedAt: string | null;

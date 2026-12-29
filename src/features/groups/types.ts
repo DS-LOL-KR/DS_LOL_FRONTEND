@@ -76,5 +76,7 @@ export interface GroupMember {
   internalTier: 1 | 2 | 3 | 4 | 5 | null;
   mainLane: 'TOP' | 'JUG' | 'MID' | 'ADC' | 'SUP' | null;
   mmr: number | null;
+  // 라이엇 계정을 연동하지 않은 게 확실할 때만 true
+  unlinked: boolean;
   joinedAt: string;
 }

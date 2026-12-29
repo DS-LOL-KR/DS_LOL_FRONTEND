@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { ui } from '../../styles/uiHook';
 import { Icon } from '../Icon/Icon';
+import { RiotLinkBanner } from '../RiotLinkBanner/RiotLinkBanner';
 import { Wordmark } from '../Wordmark/Wordmark';
 import { Sidebar } from './Sidebar';
 
@@ -154,7 +155,10 @@ export function PageLayout({ children }: PageLayoutProps) {
       )}
 
       <Scroll>
-        <Main>{children}</Main>
+        <Main>
+          <RiotLinkBanner />
+          {children}
+        </Main>
       </Scroll>
     </Frame>
   );
