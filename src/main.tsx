@@ -7,7 +7,7 @@ import './styles/tokens.css';
 import './styles/skins/apple.css';
 import './styles/skins/apple-motion.css';
 import App from './App';
-import { PERSIST_BUSTER, PERSIST_MAX_AGE, queryClient, queryPersister } from './api/queryClient';
+import { PERSIST_BUSTER, PERSIST_MAX_AGE, queryClient, queryPersister, shouldPersistQuery } from './api/queryClient';
 import { theme } from './styles/theme';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { MOTION, SKIN } from './styles/skin';
@@ -20,7 +20,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister: queryPersister, maxAge: PERSIST_MAX_AGE, buster: PERSIST_BUSTER }}
+      persistOptions={{
+        persister: queryPersister,
+        maxAge: PERSIST_MAX_AGE,
+        buster: PERSIST_BUSTER,
+        dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+      }}
     >
       <ThemeProvider theme={theme}>
         <GlobalStyle />

@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, type Query, QueryClient } from '@tanstack/react-query';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 
 // 데이터마다 "다시 물어보지 않고 캐시를 그대로 쓰는 시간". API 왕복이 0.3~1초라(Cloudflare
@@ -53,6 +53,14 @@ export const queryPersister = createSyncStoragePersister({
 // v2: 챔피언 이름 캐시가 Map → 보통 객체로 바뀜(2026-11-09). v1에 저장된 깨진 {}를 버리려고 올림.
 // 캐시에 넣는 값은 JSON으로 저장되므로 Map·Set·Date 같은 건 queryFn에서 돌려주지 말 것.
 export const PERSIST_BUSTER = 'v2';
+
+// 로그아웃 상태(['me'] = null)는 저장하지 않음 — 저장하면 구글 로그인을 마치고 돌아왔을 때 그 null이
+// "방금 확인한 값"으로 복원돼서, staleTime(5분) 동안 GET /users/me를 안 보내고 로그인 화면만 계속
+// 보여줬음(로그아웃 직후 재로그인 무한 반복, 2026-12-29).
+export function shouldPersistQuery(query: Query): boolean {
+  if (query.queryKey[0] === 'me' && query.state.data === null) return false;
+  return defaultShouldDehydrateQuery(query);
+}
 
 // 로그아웃 시 메모리와 저장된 캐시를 둘 다 지움 — 같은 브라우저로 다른 사람이 로그인했을 때
 // 앞사람 데이터가 보이지 않게.
