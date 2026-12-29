@@ -12,6 +12,7 @@ import { markRiotLinkPrompted, wasRiotLinkPrompted } from './utils/riotLinkPromp
 
 // 로그인/개인정보/404는 첫 화면이라 바로 불러오고, 나머지 페이지는 들어갈 때 청크로 받아요.
 const ProfileSetupPage = lazy(() => import('./pages/ProfileSetupPage').then((m) => ({ default: m.ProfileSetupPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const GroupsPage = lazy(() => import('./pages/GroupsPage').then((m) => ({ default: m.GroupsPage })));
 const GroupManagePage = lazy(() => import('./pages/GroupManagePage').then((m) => ({ default: m.GroupManagePage })));
 const TierTablePage = lazy(() => import('./pages/TierTablePage').then((m) => ({ default: m.TierTablePage })));
@@ -139,6 +140,7 @@ function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/onboarding" element={<ProfileSetupPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="/groups" element={<GroupsPage />} />
             <Route path="/groups/:id/manage" element={<GroupManagePage />} />
             <Route path="/groups/:id/tiers" element={<TierTablePage />} />

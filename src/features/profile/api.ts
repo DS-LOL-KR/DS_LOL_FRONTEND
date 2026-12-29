@@ -7,9 +7,9 @@ export async function getMyProfile(): Promise<User> {
   return data.user;
 }
 
-export type UserProfile = Omit<User, 'email'> & { gameAccounts: PublicGameAccount[] };
+export type UserProfile = Omit<User, 'email' | 'isAdmin'> & { gameAccounts: PublicGameAccount[] };
 
-// GET /users/:id omits `email` (other users' profiles are public, email is not).
+// GET /users/:id omits `email` and `isAdmin` (other users' profiles are public, those are not).
 export async function getUserProfile(userId: number): Promise<UserProfile> {
   const { data } = await apiClient.get<{ user: UserProfile }>(`/users/${userId}`);
   return data.user;

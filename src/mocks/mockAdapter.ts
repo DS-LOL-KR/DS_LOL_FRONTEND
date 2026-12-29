@@ -50,6 +50,7 @@ const users: Record<number, User> = Object.fromEntries(
       profileImageUrl: null,
       bio: p.id === ME ? '**탑 장인**입니다. 금요일 저녁 내전 고정 멤버.' : null,
       discordUserId: p.id === ME ? '000000000000000001' : null,
+      ...(p.id === ME && { isAdmin: true }),
       createdAt: daysAgo(120),
     },
   ]),
@@ -351,7 +352,7 @@ const routes: [string, RegExp, Handler][] = [
     (m) => {
       const u = users[Number(m[1])];
       if (!u) throw notFound('사용자');
-      const { email: _email, ...rest } = u;
+      const { email: _email, isAdmin: _isAdmin, ...rest } = u;
       return { user: { ...rest, gameAccounts: [{ id: 500 + u.id, gameId: 1 }] } };
     },
   ],
@@ -420,6 +421,32 @@ const routes: [string, RegExp, Handler][] = [
     'post',
     /^\/game-accounts\/\d+\/match-history\/sync$/,
     () => ({ syncedCount: 0, skippedCount: 20, positionStats: [] }),
+  ],
+
+  // Admin — 더 보기를 확인할 수 있게 한 페이지(50명)보다 많이 둠.
+  [
+    'get',
+    /^\/admin\/users$/,
+    (_m, _b, q) => {
+      if (!users[ME].isAdmin) throw new MockHttpError(403, '관리자만 볼 수 있습니다.');
+      const total = 63;
+      const all = Array.from({ length: total }, (_, i) => {
+        const id = total - i;
+        const known = PEOPLE.find((p) => p.id === id);
+        return {
+          id,
+          nickname: known?.nickname ?? `새가입자${id}`,
+          profileImageUrl: null,
+          createdAt: daysAgo(i * 2, i % 24),
+          discordLinked: id % 3 === 1,
+          groups: groups.filter((g) => g.members.some((m) => m.userId === id)).map((g) => ({ id: g.id, name: g.name })),
+          gameAccountCount: known ? (known.rank ? 1 : 0) : id % 2,
+          matchCount: matches.filter((m) => m.participants?.some((p) => p.userId === id)).length,
+        };
+      });
+      const rest = q.before ? all.filter((u) => u.id < Number(q.before)) : all;
+      return { total, users: rest.slice(0, Number(q.limit ?? 50)) };
+    },
   ],
 
   // Groups
