@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { ui } from '../../styles/uiHook';
 import { useMe } from '../../features/auth/hooks';
+import { useHasLolAccount } from '../../features/game-accounts/hooks';
 import { useGroupMembers, useGroups } from '../../features/groups/hooks';
 import { setActiveGroupId, useActiveGroupId } from '../../utils/activeGroup';
 import { resolveAssetUrl } from '../../utils/assetUrl';
@@ -168,6 +169,12 @@ const NavItem = styled(Link).attrs(ui('nav-item'))<{ $active?: boolean; $disable
     background: ${({ theme, $active }) => ($active ? theme.color.surface.subtle : theme.color.surface.hover)};
     color: ${({ theme }) => theme.color.text.primary};
   }
+`;
+
+const NavNote = styled.span`
+  margin-left: auto;
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.state.danger};
 `;
 
 const Spacer = styled.div`
@@ -347,6 +354,7 @@ function GroupSwitcher({ activeGroupId, groupName }: {
 export function Sidebar({ onClose }: { onClose?: () => void }) {
   const { pathname } = useLocation();
   const { data: me } = useMe();
+  const hasLolAccount = useHasLolAccount();
   const activeGroupId = useActiveGroupId();
   const groupId = activeGroupId ? Number(activeGroupId) : NaN;
   const { group, members } = useGroupMembers(groupId);
@@ -354,7 +362,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const hasGroup = Boolean(activeGroupId);
   const base = hasGroup ? `/groups/${activeGroupId}` : '/groups';
 
-  const navItems: { key: string; label: string; icon: IconName; to: string; active: boolean; needsGroup?: boolean }[] = [
+  const navItems: { key: string; label: string; icon: IconName; to: string; active: boolean; needsGroup?: boolean; note?: string }[] = [
     {
       key: 'matches',
       label: '내전',
@@ -380,8 +388,17 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       active: pathname.endsWith('/manage'),
       needsGroup: true,
     },
+    // 위쪽 프로필 사진만으로는 눌러야 하는지 모르는 사람이 많아서 글자 메뉴로도 둠.
+    {
+      key: 'profile',
+      label: '프로필 설정',
+      icon: 'user',
+      to: '/onboarding',
+      active: pathname === '/onboarding',
+      note: hasLolAccount === false ? '롤 계정 미연동' : undefined,
+    },
     ...(me?.isAdmin
-      ? [{ key: 'admin', label: '관리자', icon: 'user' as const, to: '/admin', active: pathname === '/admin' }]
+      ? [{ key: 'admin', label: '관리자', icon: 'groups' as const, to: '/admin', active: pathname === '/admin' }]
       : []),
   ];
 
@@ -428,6 +445,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
           >
             <Icon name={item.icon} />
             {item.label}
+            {item.note && <NavNote>{item.note}</NavNote>}
           </NavItem>
         ))}
       </Nav>
