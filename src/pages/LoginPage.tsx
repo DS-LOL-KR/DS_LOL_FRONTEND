@@ -103,6 +103,15 @@ const PrivacyNotice = styled.p`
   }
 `;
 
+// 라이엇 정책(developer.riotgames.com/policies/general): 이 문구를 이용자가 쉽게 볼 수 있는
+// 곳에 그대로 실어야 함. 서비스 이름 말고는 번역하거나 고치지 않음.
+const RiotNotice = styled.p`
+  grid-column: 1 / -1;
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.text.secondary};
+  text-wrap: pretty;
+`;
+
 // ── Feature preview: a small card built from the system itself ──
 
 const PreviewCard = styled(CardBox)`
@@ -332,6 +341,12 @@ export function LoginPage() {
         </Intro>
 
         <MatchupPreview />
+
+        <RiotNotice lang="en">
+          DS_LOL isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone
+          officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties
+          are trademarks or registered trademarks of Riot Games, Inc.
+        </RiotNotice>
       </Layout>
     </Screen>
   );
