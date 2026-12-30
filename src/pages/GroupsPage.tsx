@@ -255,7 +255,7 @@ export function GroupsPage() {
           }}
           placeholder="그룹 이름"
           maxLength={GROUP_NAME_MAX}
-          autoFocus
+          data-autofocus
         />
         <CharCount>
           {newGroupName.length}/{GROUP_NAME_MAX}

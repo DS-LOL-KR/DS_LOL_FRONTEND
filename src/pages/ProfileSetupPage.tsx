@@ -643,7 +643,7 @@ export function ProfileSetupPage() {
           maxLength={RIOT_ID_INPUT_MAX}
           aria-label="라이엇 ID (이름#태그)"
           aria-invalid={linkError ? true : undefined}
-          autoFocus
+          data-autofocus
         />
         {linkError && <ModalError>{linkError}</ModalError>}
         <ModalActions>
@@ -693,14 +693,16 @@ export function ProfileSetupPage() {
           <li>삭제: 프로필, 게임 계정과 전적, 그룹 가입, 받은 평가</li>
           <li>유지: 끝난 내전 기록 ("탈퇴한 사용자"로 표시)</li>
         </ModalList>
-        <FieldLabel htmlFor="delete-account-confirm">계속하려면 "{DELETE_CONFIRM_WORD}"를 입력해 주십시오</FieldLabel>
-        <Input
-          id="delete-account-confirm"
-          value={deleteConfirmText}
-          onChange={(e) => setDeleteConfirmText(e.target.value)}
-          autoComplete="off"
-          autoFocus
-        />
+        <Field>
+          <FieldLabel htmlFor="delete-account-confirm">계속하려면 "{DELETE_CONFIRM_WORD}"를 입력해 주십시오</FieldLabel>
+          <Input
+            id="delete-account-confirm"
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            autoComplete="off"
+            data-autofocus
+          />
+        </Field>
         {deleteAccount.isError && <ModalError role="alert">{deleteAccount.error.message || '탈퇴에 실패했습니다'}</ModalError>}
         <ModalActions>
           <Button $variant="ghost" onClick={closeDeleteAccount}>취소</Button>

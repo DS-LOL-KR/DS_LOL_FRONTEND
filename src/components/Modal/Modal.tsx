@@ -68,7 +68,10 @@ export function Modal({ open, onClose, children }: ModalProps) {
     if (!open) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
+    // 입력칸에 autoFocus를 쓰면 이 effect가 바로 패널로 포커스를 가져가 버림.
+    // 처음 커서를 둘 요소에는 대신 data-autofocus를 붙임.
+    const panelEl = panelRef.current;
+    (panelEl?.querySelector<HTMLElement>('[data-autofocus]') ?? panelEl)?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
