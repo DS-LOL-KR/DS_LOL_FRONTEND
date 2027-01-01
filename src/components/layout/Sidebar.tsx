@@ -5,6 +5,7 @@ import { ui } from '../../styles/uiHook';
 import { useMe } from '../../features/auth/hooks';
 import { useHasLolAccount } from '../../features/game-accounts/hooks';
 import { useGroupMembers, useGroups, useIsGroupViewOnly } from '../../features/groups/hooks';
+import { usePendingResultMatches } from '../../features/matches/pendingResult';
 import { setActiveGroupId, useActiveGroupId } from '../../utils/activeGroup';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 import { Avatar } from '../Avatar/Avatar';
@@ -359,6 +360,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const groupId = activeGroupId ? Number(activeGroupId) : NaN;
   const { group, members } = useGroupMembers(groupId);
   const viewOnly = useIsGroupViewOnly(groupId);
+  const pendingResults = usePendingResultMatches(groupId).length;
 
   const hasGroup = Boolean(activeGroupId);
   const base = hasGroup ? `/groups/${activeGroupId}` : '/groups';
@@ -371,6 +373,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       to: hasGroup ? `${base}/matches` : '/groups',
       active: pathname.includes('/matches'),
       needsGroup: true,
+      note: pendingResults > 0 ? `결과 미입력 ${pendingResults}` : undefined,
     },
     {
       key: 'tiers',
