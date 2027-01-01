@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { ui } from '../../styles/uiHook';
 import { Icon } from '../Icon/Icon';
 import { AdminViewBanner } from '../AdminViewBanner/AdminViewBanner';
+import { PendingResultBanner } from '../PendingResultBanner/PendingResultBanner';
 import { RiotLinkBanner } from '../RiotLinkBanner/RiotLinkBanner';
 import { Wordmark } from '../Wordmark/Wordmark';
 import { Sidebar } from './Sidebar';
@@ -158,6 +159,7 @@ export function PageLayout({ children }: PageLayoutProps) {
       <Scroll>
         <Main>
           <AdminViewBanner />
+          <PendingResultBanner />
           <RiotLinkBanner />
           {children}
         </Main>

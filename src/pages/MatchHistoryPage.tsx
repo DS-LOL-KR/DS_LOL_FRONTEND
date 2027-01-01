@@ -15,6 +15,7 @@ import { Table } from '../components/Table/Table';
 import type { Column } from '../components/Table/Table';
 import { useGroup, useIsGroupViewOnly } from '../features/groups/hooks';
 import { useDeleteMatch, useMatches } from '../features/matches/hooks';
+import { canManageMatch } from '../features/matches/pendingResult';
 import type { Match } from '../features/matches/types';
 import { useGames } from '../features/game-accounts/hooks';
 import { useMe } from '../features/auth/hooks';
@@ -32,6 +33,7 @@ interface MatchRow {
   result: '승' | '패' | '진행중' | '미참여';
   mmrDelta: number;
   canDelete: boolean;
+  needsResult: boolean;
   status: Match['status'];
   winner: 'blue' | 'red' | null;
   playerCount: number;
@@ -271,6 +273,7 @@ export function MatchHistoryPage() {
       result,
       mmrDelta: mine?.mmrChange ?? 0,
       canDelete: me?.id === m.createdBy || me?.id === group?.ownerId,
+      needsResult: m.status === 'MATCHED' && canManageMatch(m, me?.id, group),
       status: m.status,
       winner: m.winningTeam === 'TEAM_A' ? 'red' : m.winningTeam === 'TEAM_B' ? 'blue' : null,
       playerCount: m.participants?.length ?? 0,
@@ -329,7 +332,7 @@ export function MatchHistoryPage() {
       render: (m) =>
         m.result === '승' || m.result === '패' ? (
           <ResultBadge $win={m.result === '승'}>{m.result}</ResultBadge>
-        ) : m.result === '진행중' ? (
+        ) : m.result === '진행중' || m.needsResult ? (
           <Badge>진행중</Badge>
         ) : (
           <MutedCell>미참여</MutedCell>
@@ -354,9 +357,15 @@ export function MatchHistoryPage() {
       render: (m) => (
         <ActionCell>
           {/* 행마다 반복되는 액션은 ghost — 빨간 강조는 삭제 확인 모달에서만 */}
-          <Button $variant="ghost" $size="sm" onClick={() => navigate(`/matches/${m.id}`)}>
-            상세
-          </Button>
+          {m.needsResult ? (
+            <Button $size="sm" onClick={() => navigate(`/matches/${m.id}`)}>
+              결과 입력
+            </Button>
+          ) : (
+            <Button $variant="ghost" $size="sm" onClick={() => navigate(`/matches/${m.id}`)}>
+              상세
+            </Button>
+          )}
           {m.canDelete && (
             <Button $variant="ghost" $size="sm" onClick={() => setDeleteTarget(m.id)}>
               삭제

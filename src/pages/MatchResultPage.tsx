@@ -21,13 +21,15 @@ import {
   useDuplicateMatchTeams,
   useFinishMatch,
   useMatch,
+  useMatches,
   useMmrChanges,
   useMyEvaluatedTargetIds,
   useSubmitEvaluation,
 } from '../features/matches/hooks';
 import type { MmrChange } from '../features/matches/types';
 import type { Position } from '../features/tiers/types';
-import { useIsGroupViewOnly } from '../features/groups/hooks';
+import { canManageMatch } from '../features/matches/pendingResult';
+import { useGroup } from '../features/groups/hooks';
 import { useMe } from '../features/auth/hooks';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { formatDateTime } from '../utils/formatDateTime';
@@ -215,16 +217,35 @@ const Muted = styled.span`
 `;
 
 const WinnerRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+`;
+
+const WinnerButton = styled.button<{ $team: Side }>`
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  border: 1px solid ${({ theme, $team }) => teamColor(theme, $team)};
+  border-radius: ${({ theme }) => theme.radius.control}px;
+  background: ${({ theme, $team }) => ($team === 'A' ? theme.color.team.redSoft : theme.color.team.blueSoft)};
+  color: ${({ theme, $team }) => teamColor(theme, $team)};
+  font: ${({ theme }) => theme.type.heading};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.15);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+`;
+
+const NextRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-`;
-
-const TeamDot = styled.span<{ $team: Side }>`
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: ${({ theme, $team }) => teamColor(theme, $team)};
 `;
 
 const TeamCell = styled.span<{ $team: Side }>`
@@ -379,14 +400,25 @@ const EvalEmpty = styled.p`
   color: ${({ theme }) => theme.color.text.secondary};
 `;
 
+// "한 판 더"로 다음 내전에 넘어가도 같은 컴포넌트라, 방금 평가한 팀원 기록이 남아 다음 판 평가 창이
+// 안 뜨게 됨 — 내전마다 새로 시작하게 key를 줌.
 export function MatchResultPage() {
+  const { id } = useParams();
+  return <MatchResult key={id} />;
+}
+
+function MatchResult() {
   const { id } = useParams();
   const navigate = useNavigate();
   const matchId = Number(id);
   const { data: match } = useMatch(matchId);
   const { data: mmrChanges } = useMmrChanges(matchId);
   const { data: me } = useMe();
-  const viewOnly = useIsGroupViewOnly(match?.groupId ?? NaN);
+  const { data: group } = useGroup(match?.groupId ?? NaN);
+  const { data: groupMatches } = useMatches(match?.groupId ?? NaN);
+  const canManage = Boolean(match && canManageMatch(match, me?.id, group));
+  // 지난 기록을 볼 때는 "한 판 더"를 크게 권하지 않고 위쪽 버튼으로만 둠.
+  const isLatest = groupMatches ? !groupMatches.some((m) => m.id > matchId) : false;
   const finishMatch = useFinishMatch(matchId);
   const duplicateTeams = useDuplicateMatchTeams(matchId, match?.groupId ?? 0);
   const submitEvaluation = useSubmitEvaluation(matchId, match?.groupId ?? 0);
@@ -547,22 +579,62 @@ export function MatchResultPage() {
             {match && match.status !== 'WAITING' && (
               <Button onClick={() => navigate(`/matches/${id}/teams`)}>팀 구성 보기</Button>
             )}
-            {isFinished && !viewOnly && (
+            {isFinished && canManage && !isLatest && (
               <Button onClick={handleDuplicateTeams} disabled={duplicateTeams.isPending}>
                 <Icon name="copy" />이 팀 그대로 다음 판 만들기
               </Button>
             )}
             {isFinished && !allTeammatesRated && isParticipant && (
-              <Button $variant="primary" onClick={() => setEvalOpen(true)}>팀원 평가하기</Button>
+              <Button $variant={isLatest && canManage ? 'secondary' : 'primary'} onClick={() => setEvalOpen(true)}>팀원 평가하기</Button>
             )}
           </HeaderActions>
-          {duplicateTeams.isError && (
+          {duplicateTeams.isError && !isLatest && (
             <InlineError role="alert">{duplicateTeams.error.message || '다음 판 생성에 실패했습니다'}</InlineError>
           )}
         </HeaderActionColumn>
       </Header>
 
       <Stack $gap="card">
+        {match?.status === 'MATCHED' && canManage && (
+          <Card>
+            <SectionHeader
+              icon={<Icon name="trophy" />}
+              title="어느 팀이 이겼습니까?"
+              hint="자동으로 반영되지 않습니다. 내전이 끝나면 참가자 중 한 명이 골라 주십시오. 디스코드의 승리 버튼으로 이미 입력했다면 누르지 않아도 됩니다."
+            />
+            <WinnerRow>
+              <WinnerButton $team="B" onClick={() => setPendingWinner('TEAM_B')} disabled={finishMatch.isPending}>
+                블루 팀 승리
+              </WinnerButton>
+              <WinnerButton $team="A" onClick={() => setPendingWinner('TEAM_A')} disabled={finishMatch.isPending}>
+                레드 팀 승리
+              </WinnerButton>
+            </WinnerRow>
+            {finishMatch.isError && (
+              <InlineError role="alert">{finishMatch.error.message || '승리팀 확정에 실패했습니다'}</InlineError>
+            )}
+          </Card>
+        )}
+
+        {isFinished && canManage && isLatest && (
+          <Card>
+            <SectionHeader
+              icon={<Icon name="copy" />}
+              title="한 판 더 하시겠습니까?"
+              hint="지금 팀과 라인 그대로 새 내전을 만듭니다. 팀을 바꾸려면 참여자부터 다시 고르십시오."
+            />
+            <NextRow>
+              <Button $variant="primary" onClick={handleDuplicateTeams} disabled={duplicateTeams.isPending}>
+                {duplicateTeams.isPending ? '만드는 중...' : '이 팀 그대로 한 판 더'}
+              </Button>
+              <Button onClick={() => navigate(`/groups/${match.groupId}/matches/new`)}>팀 새로 짜기</Button>
+            </NextRow>
+            {duplicateTeams.isError && (
+              <InlineError role="alert">{duplicateTeams.error.message || '다음 판 생성에 실패했습니다'}</InlineError>
+            )}
+          </Card>
+        )}
+
         {players.length === 0 ? (
           <Card>
             <SectionHeader icon={<Icon name="matches" />} title="팀 배정" />
@@ -622,29 +694,6 @@ export function MatchResultPage() {
               );
             })}
           </Grid>
-        )}
-
-        {match?.status === 'MATCHED' && !viewOnly && (
-          <Card>
-            <SectionHeader
-              icon={<Icon name="trophy" />}
-              title="어느 팀이 이겼습니까?"
-              hint="참가자들의 라이엇 전적이 동기화되면 자동으로 반영됩니다. 급하면 직접 골라도 됩니다."
-            />
-            <WinnerRow>
-              <Button onClick={() => setPendingWinner('TEAM_B')} disabled={finishMatch.isPending}>
-                <TeamDot $team="B" aria-hidden="true" />
-                블루 팀 승리
-              </Button>
-              <Button onClick={() => setPendingWinner('TEAM_A')} disabled={finishMatch.isPending}>
-                <TeamDot $team="A" aria-hidden="true" />
-                레드 팀 승리
-              </Button>
-            </WinnerRow>
-            {finishMatch.isError && (
-              <InlineError role="alert">{finishMatch.error.message || '승리팀 확정에 실패했습니다'}</InlineError>
-            )}
-          </Card>
         )}
 
         {isFinished && (
