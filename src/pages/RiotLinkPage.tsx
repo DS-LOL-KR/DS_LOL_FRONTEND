@@ -110,7 +110,7 @@ export function RiotLinkPage() {
   };
 
   if (linkGameAccount.isSuccess) {
-    const { account, synced } = linkGameAccount.data;
+    const { account, synced, resuming } = linkGameAccount.data;
     return (
       <Screen>
         <Wordmark size={20} />
@@ -122,7 +122,9 @@ export function RiotLinkPage() {
           <Lead>
             {synced
               ? '티어와 전적을 불러왔습니다. 이제 팀을 짤 때 내 실력이 반영됩니다.'
-              : '연동은 되었지만 전적을 아직 불러오지 못했습니다. 잠시 후 내 전적에서 "지금 갱신"을 눌러 주십시오.'}
+              : resuming
+                ? '지금 요청이 몰려 티어와 전적은 몇 분 안에 자동으로 불러옵니다. 기다리지 않고 시작하셔도 됩니다.'
+                : '연동은 되었지만 전적을 아직 불러오지 못했습니다. 잠시 후 내 전적에서 "지금 갱신"을 눌러 주십시오.'}
           </Lead>
           <Actions>
             <Button type="button" $variant="primary" onClick={leave} autoFocus>
