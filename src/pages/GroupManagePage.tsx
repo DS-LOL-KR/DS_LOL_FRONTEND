@@ -465,9 +465,9 @@ export function GroupManagePage() {
                     <RaisedRow>
                       <HintRow>
                         <RowLabel>디스코드 알림</RowLabel>
-                        <InfoTip>팀 구성과 내전 결과를 디스코드 채널로 보냅니다. 채널은 그룹장이 디스코드에서 정합니다</InfoTip>
+                        <InfoTip>팀 구성과 내전 결과를 디스코드 채널로 보냅니다. 채널을 정하지 않으면 봇을 처음 쓴 채널로 정해집니다</InfoTip>
                       </HintRow>
-                      {/* 알림 채널은 디스코드의 /알림채널 명령어로만 바꿀 수 있음 (BACKEND#21) */}
+                      {/* 비어 있으면 봇을 처음 쓴 채널로 자동 지정되고, 바꾸는 건 디스코드의 /알림채널로만 가능 */}
                       {group?.discordGuildId ? (
                         <>
                           <StatusLine>
@@ -477,7 +477,7 @@ export function GroupManagePage() {
                           <RowGuide>
                             {group.discordChannelId
                               ? '채널을 바꾸려면 다른 채널에서 /알림채널을 입력해 주십시오'
-                              : '디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오'}
+                              : '디스코드에서 /내전모집 같은 명령어를 쓰면 그 채널로 알림이 켜집니다'}
                           </RowGuide>
                         </>
                       ) : (
@@ -539,7 +539,7 @@ export function GroupManagePage() {
                 {discordLinked && group?.discordGuildId && (
                   <InlineSuccess>
                     디스코드 서버가 이 그룹에 연동되었습니다.
-                    {!group.discordChannelId && ' 이제 디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오.'}
+                    {!group.discordChannelId && ' 이제 디스코드에서 알림을 받을 채널에 /내전모집 같은 명령어를 써 주십시오.'}
                   </InlineSuccess>
                 )}
                 {discordLinkError && (
