@@ -797,6 +797,11 @@ const ChangeReason = styled.p`
   white-space: nowrap;
 `;
 
+const InlineError = styled.p`
+  font: ${({ theme }) => theme.type.caption};
+  color: ${({ theme }) => theme.color.state.danger};
+`;
+
 export function StatsPage() {
   const navigate = useNavigate();
   const { data: gameAccounts } = useMyGameAccounts();
@@ -882,6 +887,9 @@ export function StatsPage() {
               "지금 갱신"을 눌러야 새로 불러옵니다 · {formatRelativeTime(primaryAccount?.stats?.updatedAt ?? null)}
             </InfoTip>
           </HintRow>
+          {fullSyncGameAccount.isError && (
+            <InlineError role="alert">{fullSyncGameAccount.error.message || '전적 갱신에 실패했습니다'}</InlineError>
+          )}
         </div>
         <HeaderActions>
           <Button

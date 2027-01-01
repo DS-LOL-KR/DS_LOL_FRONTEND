@@ -13,6 +13,7 @@ import {
   updatePreferredPosition,
 } from './api';
 import type { LinkGameAccountRequest, SyncMatchHistoryRequest, UpdatePreferredPositionRequest } from './types';
+import { getErrorStatus } from '../../api/client';
 import { STALE_TIME } from '../../api/queryClient';
 
 export function useGames() {
@@ -49,8 +50,9 @@ export function useLinkAndSyncGameAccount() {
         await refreshGameAccount(account.id);
         await syncMatchHistory(account.id);
         return { account, synced: true };
-      } catch {
-        return { account, synced: false };
+      } catch (err) {
+        // 429 = 라이엇 요청 한도 — 서버가 줄 세워 뒀다가 몇 분 안에 이어서 받음
+        return { account, synced: false, resuming: getErrorStatus(err) === 429 };
       }
     },
     onSuccess: ({ account }) => {
@@ -122,7 +124,8 @@ export function useFullSyncGameAccount(accountId: number) {
       await refreshGameAccount(accountId);
       return syncMatchHistory(accountId, payload);
     },
-    onSuccess: () => {
+    // 티어만 받고 전적에서 막혀도 받은 티어는 바로 보여줌
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['game-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['game-accounts', accountId, 'match-history'] });
       queryClient.invalidateQueries({ queryKey: ['game-accounts', accountId, 'stats'] });

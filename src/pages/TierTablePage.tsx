@@ -365,6 +365,10 @@ export function TierTablePage() {
               <InlineError>
                 일부 갱신 실패 ({refreshSummary.failed.toLocaleString()}명) · 잠시 후 다시 시도해 주십시오
               </InlineError>
+            ) : refreshSummary?.queued ? (
+              <InlineNote>
+                {refreshSummary.succeeded.toLocaleString()}명 갱신 완료 · 나머지 {refreshSummary.queued.toLocaleString()}명은 몇 분 안에 자동으로 갱신됩니다
+              </InlineNote>
             ) : refreshSummary && refreshSummary.succeeded === 0 && refreshSummary.skipped > 0 ? (
               <InlineNote>모두 5분 안에 갱신돼서 건너뛰었습니다</InlineNote>
             ) : refreshSummary ? (

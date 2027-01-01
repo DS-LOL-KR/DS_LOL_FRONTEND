@@ -42,6 +42,7 @@ export interface TierRefreshSummary {
   total: number;
   succeeded: number;
   skipped: number;
+  queued?: number; // 라이엇 요청 한도에 걸려 서버가 몇 분 안에 이어서 갱신할 계정 수
   failed: number;
   errors: { gameAccountId: number; message: string }[];
 }
