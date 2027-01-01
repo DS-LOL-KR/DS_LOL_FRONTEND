@@ -93,6 +93,25 @@ const groups: GroupDetail[] = [
       user: { id, nickname: person(id).nickname, profileImageUrl: null },
     })),
   },
+  // 내가(ME) 없는 그룹 — 관리자로 남의 그룹을 볼 때 확인용
+  {
+    id: 3,
+    name: '옆 학교 내전',
+    ownerId: 2,
+    gameId: 1,
+    inviteCode: 'NOT-MINE',
+    discordChannelId: null,
+    discordGuildId: null,
+    createdAt: daysAgo(20),
+    members: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((id, i) => ({
+      id: 300 + id,
+      groupId: 3,
+      userId: id,
+      role: id === 2 ? 'OWNER' : 'MEMBER',
+      joinedAt: daysAgo(20 - i),
+      user: { id, nickname: person(id).nickname, profileImageUrl: null },
+    })),
+  },
 ];
 const bareGroup = ({ members: _members, ...g }: GroupDetail): Group => g;
 
@@ -200,6 +219,10 @@ addMatch(21, 1, 'FINISHED', TEN, 'TEAM_A', 21);
 addMatch(20, 1, 'FINISHED', TEN, 'TEAM_B', 28);
 addMatch(19, 1, 'FINISHED', TEN, 'TEAM_A', 45); // 30일 밖 — '30일 변동'에 안 들어가야 함
 addMatch(12, 2, 'FINISHED', [1, 3, 5, 8, 9, 11], 'TEAM_A', 10);
+addMatch(33, 3, 'WAITING', [], null, 0);
+addMatch(32, 3, 'MATCHED', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], null, 1);
+addMatch(31, 3, 'FINISHED', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'TEAM_B', 3);
+addMatch(30, 3, 'FINISHED', [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], 'TEAM_A', 8);
 
 const evaluated: Record<number, number[]> = { 23: [2, 3] };
 
@@ -449,26 +472,6 @@ const routes: [string, RegExp, Handler][] = [
     },
   ],
 
-  [
-    'get',
-    /^\/admin\/groups\/(\d+)$/,
-    (m) => {
-      if (!users[ME].isAdmin) throw new MockHttpError(403, '관리자만 볼 수 있습니다.');
-      const g = findGroup(m[1]);
-      return {
-        group: {
-          id: g.id,
-          name: g.name,
-          createdAt: g.createdAt,
-          matchCount: matches.filter((x) => x.groupId === g.id).length,
-          members: g.members
-            .map(({ user, role, joinedAt }) => ({ ...user, role, joinedAt, gameAccountCount: person(user.id).rank ? 1 : 0 }))
-            .sort((a, b) => Number(b.role === 'OWNER') - Number(a.role === 'OWNER')),
-        },
-      };
-    },
-  ],
-
   // Groups
   ['get', /^\/groups$/, () => ({ groups: groups.filter((g) => g.members.some((m) => m.userId === ME)).map(bareGroup) })],
   [
@@ -491,7 +494,14 @@ const routes: [string, RegExp, Handler][] = [
     },
   ],
   ['post', /^\/groups\/join$/, () => { throw new MockHttpError(404, '초대 키가 올바르지 않습니다.'); }],
-  ['get', /^\/groups\/(\d+)$/, (m) => ({ group: findGroup(m[1]) })],
+  [
+    'get',
+    /^\/groups\/(\d+)$/,
+    (m) => {
+      const g = findGroup(m[1]);
+      return { group: g.members.some((x) => x.userId === ME) ? g : { ...g, inviteCode: null } };
+    },
+  ],
   ['delete', /^\/groups\/(\d+)$/, (m) => (groups.splice(groups.indexOf(findGroup(m[1])), 1), {})],
   ['delete', /^\/groups\/(\d+)\/members\/me$/, (m) => {
     const g = findGroup(m[1]);

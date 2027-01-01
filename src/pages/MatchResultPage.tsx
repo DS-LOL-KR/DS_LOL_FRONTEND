@@ -27,6 +27,7 @@ import {
 } from '../features/matches/hooks';
 import type { MmrChange } from '../features/matches/types';
 import type { Position } from '../features/tiers/types';
+import { useIsGroupViewOnly } from '../features/groups/hooks';
 import { useMe } from '../features/auth/hooks';
 import { resolveAssetUrl } from '../utils/assetUrl';
 import { formatDateTime } from '../utils/formatDateTime';
@@ -385,6 +386,7 @@ export function MatchResultPage() {
   const { data: match } = useMatch(matchId);
   const { data: mmrChanges } = useMmrChanges(matchId);
   const { data: me } = useMe();
+  const viewOnly = useIsGroupViewOnly(match?.groupId ?? NaN);
   const finishMatch = useFinishMatch(matchId);
   const duplicateTeams = useDuplicateMatchTeams(matchId, match?.groupId ?? 0);
   const submitEvaluation = useSubmitEvaluation(matchId, match?.groupId ?? 0);
@@ -545,7 +547,7 @@ export function MatchResultPage() {
             {match && match.status !== 'WAITING' && (
               <Button onClick={() => navigate(`/matches/${id}/teams`)}>팀 구성 보기</Button>
             )}
-            {isFinished && (
+            {isFinished && !viewOnly && (
               <Button onClick={handleDuplicateTeams} disabled={duplicateTeams.isPending}>
                 <Icon name="copy" />이 팀 그대로 다음 판 만들기
               </Button>
@@ -622,7 +624,7 @@ export function MatchResultPage() {
           </Grid>
         )}
 
-        {match?.status === 'MATCHED' && (
+        {match?.status === 'MATCHED' && !viewOnly && (
           <Card>
             <SectionHeader
               icon={<Icon name="trophy" />}

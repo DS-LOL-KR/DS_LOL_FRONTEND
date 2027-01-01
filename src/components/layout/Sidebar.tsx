@@ -4,7 +4,7 @@ import styled from 'styled-components';
 import { ui } from '../../styles/uiHook';
 import { useMe } from '../../features/auth/hooks';
 import { useHasLolAccount } from '../../features/game-accounts/hooks';
-import { useGroupMembers, useGroups } from '../../features/groups/hooks';
+import { useGroupMembers, useGroups, useIsGroupViewOnly } from '../../features/groups/hooks';
 import { setActiveGroupId, useActiveGroupId } from '../../utils/activeGroup';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 import { Avatar } from '../Avatar/Avatar';
@@ -358,6 +358,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const activeGroupId = useActiveGroupId();
   const groupId = activeGroupId ? Number(activeGroupId) : NaN;
   const { group, members } = useGroupMembers(groupId);
+  const viewOnly = useIsGroupViewOnly(groupId);
 
   const hasGroup = Boolean(activeGroupId);
   const base = hasGroup ? `/groups/${activeGroupId}` : '/groups';
@@ -485,7 +486,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             <Dot $on={discordOn} />
             {discordOn ? '디스코드 연결됨' : '디스코드 미연결'}
           </DiscordStatus>
-          {!discordOn && <SmallLinkButton to={`${base}/manage`}>봇 초대하기</SmallLinkButton>}
+          {!discordOn && !viewOnly && <SmallLinkButton to={`${base}/manage`}>봇 초대하기</SmallLinkButton>}
         </DiscordCard>
       )}
     </Aside>

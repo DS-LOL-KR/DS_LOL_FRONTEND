@@ -18,7 +18,8 @@ export interface Group {
   name: string;
   ownerId: number;
   gameId: number;
-  inviteCode: string;
+  // 관리자가 속하지 않은 그룹을 볼 때만 null (BACKEND 관리자 조회)
+  inviteCode: string | null;
   // 팀 구성 완료/내전 종료 알림을 보낼 디스코드 채널 ID — 그룹장이 디스코드에서
   // /알림채널로만 정함(웹 API 없음). 안 정했거나 서버 연동을 해제하면 null(알림 없음).
   discordChannelId: string | null;

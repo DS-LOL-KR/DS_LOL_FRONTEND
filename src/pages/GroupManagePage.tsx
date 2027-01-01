@@ -18,6 +18,7 @@ import {
   useDeleteGroup,
   useDiscordInviteUrl,
   useGroupMembers,
+  useIsGroupViewOnly,
   useKickMember,
   useLeaveGroup,
   useRefreshInviteCode,
@@ -280,6 +281,7 @@ export function GroupManagePage() {
     if (group) setInviteCode(group.inviteCode);
   }, [group]);
 
+  const viewOnly = useIsGroupViewOnly(numericGroupId);
   const isViewerOwner = group !== undefined && me !== undefined && group.ownerId === me.id;
 
   const handleCopyKey = () => {
@@ -390,16 +392,18 @@ export function GroupManagePage() {
         <div>
           <Title>{group?.name ?? (groupError ? '그룹 정보를 불러올 수 없습니다' : groupLoading ? '불러오는 중...' : '')}</Title>
         </div>
-        <HeaderActions>
-          <Button $variant="primary" onClick={() => navigate(`/groups/${groupId}/matches/new`)}>
-            <Icon name="plus" size={14} />
-            새 내전 만들기
-          </Button>
-        </HeaderActions>
+        {!viewOnly && (
+          <HeaderActions>
+            <Button $variant="primary" onClick={() => navigate(`/groups/${groupId}/matches/new`)}>
+              <Icon name="plus" size={14} />
+              새 내전 만들기
+            </Button>
+          </HeaderActions>
+        )}
       </Header>
 
       <Grid>
-        <Col $span={8}>
+        <Col $span={viewOnly ? 12 : 8}>
           <Card flush>
             <SectionHeader
               inset
@@ -417,157 +421,159 @@ export function GroupManagePage() {
             ) : members.length === 0 ? (
               <EmptyLabel>그룹원이 없습니다</EmptyLabel>
             ) : (
-              <Table columns={columns} data={members} minWidth={720} rowKey={(m) => m.userId} />
+              <Table columns={viewOnly ? columns.filter((c) => c.key !== 'action') : columns} data={members} minWidth={720} rowKey={(m) => m.userId} />
             )}
           </Card>
         </Col>
 
-        <Col $span={4}>
-          <Card>
-            <SectionHeader icon={<Icon name="link" />} title="초대 키" hint="이 키를 받은 사람은 바로 그룹에 참여합니다. 키가 유출됐다면 재발급하십시오 — 기존 키는 즉시 만료됩니다" />
-            <Rows>
-              <InviteCodeButton
-                type="button"
-                onClick={handleCopyKey}
-                disabled={!inviteCode}
-                aria-label={inviteCode ? `초대 키 ${inviteCode} 복사` : '초대 키 없음'}
-              >
-                <InviteCodeText>{inviteCode ?? '—'}</InviteCodeText>
-                {inviteCode && (
-                  <CopyState $copied={copied} aria-live="polite">
-                    <Icon name={copied ? 'check' : 'copy'} size={14} />
-                    {copied ? '복사됨' : '눌러서 복사'}
-                  </CopyState>
-                )}
-              </InviteCodeButton>
-              <RowActions>
-                <Button $size="sm" onClick={handleRefreshInviteCode} disabled={refreshInviteCode.isPending}>
-                  <Icon name="refresh" size={14} />
-                  키 재발급
-                </Button>
-              </RowActions>
-            </Rows>
-            {refreshInviteCode.isError && (
-              <InlineError>{refreshInviteCode.error.message || '초대 키 재발급에 실패했습니다'}</InlineError>
-            )}
-          </Card>
-
-          {showDiscordCard && (
+        {!viewOnly && (
+          <Col $span={4}>
             <Card>
-              <SectionHeader icon={<Icon name="chat" />} title="디스코드 연동" hint="알림과 슬래시 명령어를 연결합니다" />
-              {isViewerOwner && (
-                <Rows>
-                  <RaisedRow>
-                    <HintRow>
-                      <RowLabel>디스코드 알림</RowLabel>
-                      <InfoTip>팀 구성과 내전 결과를 디스코드 채널로 보냅니다. 채널은 그룹장이 디스코드에서 정합니다</InfoTip>
-                    </HintRow>
-                    {/* 알림 채널은 디스코드의 /알림채널 명령어로만 바꿀 수 있음 (BACKEND#21) */}
-                    {group?.discordGuildId ? (
-                      <>
-                        <StatusLine>
-                          <Dot $on={Boolean(group.discordChannelId)} />
-                          {group.discordChannelId ? '알림 켜짐' : '알림 꺼짐'}
-                        </StatusLine>
-                        <RowGuide>
-                          {group.discordChannelId
-                            ? '채널을 바꾸려면 다른 채널에서 /알림채널을 입력해 주십시오'
-                            : '디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오'}
-                        </RowGuide>
-                      </>
-                    ) : (
-                      <>
-                        <StatusLine>
-                          <Dot $on={false} />
-                          알림 꺼짐
-                        </StatusLine>
-                        <RowGuide>먼저 디스코드 봇을 초대해 주십시오</RowGuide>
-                      </>
-                    )}
-                  </RaisedRow>
-                  <RaisedRow>
-                    <HintRow>
-                      <RowLabel>디스코드 명령어</RowLabel>
-                      <InfoTip>
-                        {group?.discordGuildId
-                          ? '디스코드 서버에서 /티어표, /내전모집, /전적, /내전결과, /알림채널 명령어를 쓸 수 있습니다'
-                          : '봇을 서버에 초대하면 그 서버가 자동으로 이 그룹에 연동됩니다'}
-                      </InfoTip>
-                    </HintRow>
-                    {group?.discordGuildId ? (
-                      <>
-                        <StatusLine>
-                          <Dot $on />
-                          연동됨
-                        </StatusLine>
-                        {/* 봇을 디스코드에서 추방해도 연결 기록이 남아 다른 그룹이 그 서버에 봇을
-                            초대하지 못해요(409) — 그룹장이 여기서 직접 끊을 수 있게. */}
-                        <RowActions>
-                          <Button $variant="danger" $size="sm" onClick={() => setUnlinkGuildOpen(true)}>
-                            연동 해제
-                          </Button>
-                        </RowActions>
-                      </>
-                    ) : (
-                      <>
-                        <StatusLine>
-                          <Dot $on={false} />
-                          연동 안 됨
-                        </StatusLine>
-                        <RowActions>
-                          <Button
-                            $size="sm"
-                            onClick={() => discordInviteUrl.mutate()}
-                            disabled={discordInviteUrl.isPending}
-                          >
-                            디스코드 봇 초대
-                          </Button>
-                        </RowActions>
-                      </>
-                    )}
-                  </RaisedRow>
-                </Rows>
-              )}
-              {discordInviteUrl.isError && (
-                <InlineError>{discordInviteUrl.error.message || '초대 링크를 만들지 못했습니다'}</InlineError>
-              )}
-              {discordLinked && group?.discordGuildId && (
-                <InlineSuccess>
-                  디스코드 서버가 이 그룹에 연동되었습니다.
-                  {!group.discordChannelId && ' 이제 디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오.'}
-                </InlineSuccess>
-              )}
-              {discordLinkError && (
-                <InlineError>디스코드 연동에 실패했습니다. 서버 선택을 취소했거나 권한이 없을 수 있습니다 — 다시 시도해 주십시오.</InlineError>
+              <SectionHeader icon={<Icon name="link" />} title="초대 키" hint="이 키를 받은 사람은 바로 그룹에 참여합니다. 키가 유출됐다면 재발급하십시오 — 기존 키는 즉시 만료됩니다" />
+              <Rows>
+                <InviteCodeButton
+                  type="button"
+                  onClick={handleCopyKey}
+                  disabled={!inviteCode}
+                  aria-label={inviteCode ? `초대 키 ${inviteCode} 복사` : '초대 키 없음'}
+                >
+                  <InviteCodeText>{inviteCode ?? '—'}</InviteCodeText>
+                  {inviteCode && (
+                    <CopyState $copied={copied} aria-live="polite">
+                      <Icon name={copied ? 'check' : 'copy'} size={14} />
+                      {copied ? '복사됨' : '눌러서 복사'}
+                    </CopyState>
+                  )}
+                </InviteCodeButton>
+                <RowActions>
+                  <Button $size="sm" onClick={handleRefreshInviteCode} disabled={refreshInviteCode.isPending}>
+                    <Icon name="refresh" size={14} />
+                    키 재발급
+                  </Button>
+                </RowActions>
+              </Rows>
+              {refreshInviteCode.isError && (
+                <InlineError>{refreshInviteCode.error.message || '초대 키 재발급에 실패했습니다'}</InlineError>
               )}
             </Card>
-          )}
 
-          <Card>
-            <SectionHeader icon={<Icon name="settings" />} title="위험 영역" />
-            <DangerRow>
-              {isViewerOwner ? (
-                <>
-                  <DangerText>
-                    <RowLabel>그룹 삭제</RowLabel>
-                  </DangerText>
-                  <Button $variant="danger" onClick={() => setDeleteOpen(true)}>
-                    그룹 삭제
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <DangerText>
-                    <RowLabel>그룹 나가기</RowLabel>
-                  </DangerText>
-                  <Button $variant="danger" onClick={handleLeaveGroup} disabled={leaveGroup.isPending}>
-                    그룹 나가기
-                  </Button>
-                </>
-              )}
-            </DangerRow>
-          </Card>
-        </Col>
+            {showDiscordCard && (
+              <Card>
+                <SectionHeader icon={<Icon name="chat" />} title="디스코드 연동" hint="알림과 슬래시 명령어를 연결합니다" />
+                {isViewerOwner && (
+                  <Rows>
+                    <RaisedRow>
+                      <HintRow>
+                        <RowLabel>디스코드 알림</RowLabel>
+                        <InfoTip>팀 구성과 내전 결과를 디스코드 채널로 보냅니다. 채널은 그룹장이 디스코드에서 정합니다</InfoTip>
+                      </HintRow>
+                      {/* 알림 채널은 디스코드의 /알림채널 명령어로만 바꿀 수 있음 (BACKEND#21) */}
+                      {group?.discordGuildId ? (
+                        <>
+                          <StatusLine>
+                            <Dot $on={Boolean(group.discordChannelId)} />
+                            {group.discordChannelId ? '알림 켜짐' : '알림 꺼짐'}
+                          </StatusLine>
+                          <RowGuide>
+                            {group.discordChannelId
+                              ? '채널을 바꾸려면 다른 채널에서 /알림채널을 입력해 주십시오'
+                              : '디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오'}
+                          </RowGuide>
+                        </>
+                      ) : (
+                        <>
+                          <StatusLine>
+                            <Dot $on={false} />
+                            알림 꺼짐
+                          </StatusLine>
+                          <RowGuide>먼저 디스코드 봇을 초대해 주십시오</RowGuide>
+                        </>
+                      )}
+                    </RaisedRow>
+                    <RaisedRow>
+                      <HintRow>
+                        <RowLabel>디스코드 명령어</RowLabel>
+                        <InfoTip>
+                          {group?.discordGuildId
+                            ? '디스코드 서버에서 /티어표, /내전모집, /전적, /내전결과, /알림채널 명령어를 쓸 수 있습니다'
+                            : '봇을 서버에 초대하면 그 서버가 자동으로 이 그룹에 연동됩니다'}
+                        </InfoTip>
+                      </HintRow>
+                      {group?.discordGuildId ? (
+                        <>
+                          <StatusLine>
+                            <Dot $on />
+                            연동됨
+                          </StatusLine>
+                          {/* 봇을 디스코드에서 추방해도 연결 기록이 남아 다른 그룹이 그 서버에 봇을
+                              초대하지 못해요(409) — 그룹장이 여기서 직접 끊을 수 있게. */}
+                          <RowActions>
+                            <Button $variant="danger" $size="sm" onClick={() => setUnlinkGuildOpen(true)}>
+                              연동 해제
+                            </Button>
+                          </RowActions>
+                        </>
+                      ) : (
+                        <>
+                          <StatusLine>
+                            <Dot $on={false} />
+                            연동 안 됨
+                          </StatusLine>
+                          <RowActions>
+                            <Button
+                              $size="sm"
+                              onClick={() => discordInviteUrl.mutate()}
+                              disabled={discordInviteUrl.isPending}
+                            >
+                              디스코드 봇 초대
+                            </Button>
+                          </RowActions>
+                        </>
+                      )}
+                    </RaisedRow>
+                  </Rows>
+                )}
+                {discordInviteUrl.isError && (
+                  <InlineError>{discordInviteUrl.error.message || '초대 링크를 만들지 못했습니다'}</InlineError>
+                )}
+                {discordLinked && group?.discordGuildId && (
+                  <InlineSuccess>
+                    디스코드 서버가 이 그룹에 연동되었습니다.
+                    {!group.discordChannelId && ' 이제 디스코드에서 알림을 받을 채널에 /알림채널을 입력해 주십시오.'}
+                  </InlineSuccess>
+                )}
+                {discordLinkError && (
+                  <InlineError>디스코드 연동에 실패했습니다. 서버 선택을 취소했거나 권한이 없을 수 있습니다 — 다시 시도해 주십시오.</InlineError>
+                )}
+              </Card>
+            )}
+
+            <Card>
+              <SectionHeader icon={<Icon name="settings" />} title="위험 영역" />
+              <DangerRow>
+                {isViewerOwner ? (
+                  <>
+                    <DangerText>
+                      <RowLabel>그룹 삭제</RowLabel>
+                    </DangerText>
+                    <Button $variant="danger" onClick={() => setDeleteOpen(true)}>
+                      그룹 삭제
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <DangerText>
+                      <RowLabel>그룹 나가기</RowLabel>
+                    </DangerText>
+                    <Button $variant="danger" onClick={handleLeaveGroup} disabled={leaveGroup.isPending}>
+                      그룹 나가기
+                    </Button>
+                  </>
+                )}
+              </DangerRow>
+            </Card>
+          </Col>
+        )}
       </Grid>
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)}>
