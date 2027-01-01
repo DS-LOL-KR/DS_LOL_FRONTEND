@@ -23,7 +23,7 @@ import {
   useGames,
   useMatchHistory,
 } from '../features/game-accounts/hooks';
-import { useGroup } from '../features/groups/hooks';
+import { useGroup, useIsGroupViewOnly } from '../features/groups/hooks';
 import { useTierTable } from '../features/tiers/hooks';
 import { useActiveGroupId } from '../utils/activeGroup';
 import { useChampionName } from '../features/champions/hooks';
@@ -88,6 +88,8 @@ export function UserProfilePage() {
   const activeGroupIdNum = Number(useActiveGroupId());
   const groupIdForQuery = activeGroupIdNum > 0 ? activeGroupIdNum : NaN;
   const { data: activeGroup } = useGroup(groupIdForQuery);
+  // 속하지 않은 그룹을 관리자로 보는 중이면 남의 전적 갱신은 403이라 버튼을 숨김
+  const viewOnly = useIsGroupViewOnly(groupIdForQuery);
   const { data: activeGroupTiers } = useTierTable(groupIdForQuery);
   const groupEntry = activeGroupTiers?.tiers.find((t) => t.userId === userId) ?? null;
 
@@ -130,7 +132,7 @@ export function UserProfilePage() {
             <Title>{user?.nickname ?? (isLoading ? '불러오는 중...' : '알 수 없는 사용자')}</Title>
           </div>
         </Identity>
-        {!isError && account && (
+        {!isError && account && !viewOnly && (
           <HeaderActionColumn>
             <HeaderActions>
               <Button

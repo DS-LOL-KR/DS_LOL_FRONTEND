@@ -13,8 +13,9 @@ import { Icon } from '../components/Icon/Icon';
 import { Modal } from '../components/Modal/Modal';
 import { Table } from '../components/Table/Table';
 import type { Column } from '../components/Table/Table';
-import { useGroup } from '../features/groups/hooks';
+import { useGroup, useIsGroupViewOnly } from '../features/groups/hooks';
 import { useDeleteMatch, useMatches } from '../features/matches/hooks';
+import type { Match } from '../features/matches/types';
 import { useGames } from '../features/game-accounts/hooks';
 import { useMe } from '../features/auth/hooks';
 import { setActiveGroupId } from '../utils/activeGroup';
@@ -31,6 +32,9 @@ interface MatchRow {
   result: '승' | '패' | '진행중' | '미참여';
   mmrDelta: number;
   canDelete: boolean;
+  status: Match['status'];
+  winner: 'blue' | 'red' | null;
+  playerCount: number;
 }
 
 
@@ -227,6 +231,7 @@ export function MatchHistoryPage() {
   const navigate = useNavigate();
   const theme = useTheme();
   const { data: group } = useGroup(Number(groupId));
+  const viewOnly = useIsGroupViewOnly(Number(groupId));
   const { data: matches } = useMatches(Number(groupId));
   const { data: games } = useGames();
   const { data: me } = useMe();
@@ -266,6 +271,9 @@ export function MatchHistoryPage() {
       result,
       mmrDelta: mine?.mmrChange ?? 0,
       canDelete: me?.id === m.createdBy || me?.id === group?.ownerId,
+      status: m.status,
+      winner: m.winningTeam === 'TEAM_A' ? 'red' : m.winningTeam === 'TEAM_B' ? 'blue' : null,
+      playerCount: m.participants?.length ?? 0,
     };
   });
 
@@ -359,6 +367,35 @@ export function MatchHistoryPage() {
     },
   ];
 
+  // 속하지 않은 그룹에서는 "내" 팀·결과·MMR이 전부 비어 있어서, 대신 어느 팀이 이겼는지 보여줌.
+  const viewOnlyColumns: Column<MatchRow>[] = [
+    { key: 'playedAt', header: '일시', width: 170 },
+    {
+      key: 'winner',
+      header: '이긴 팀',
+      render: (m) =>
+        m.winner ? (
+          <TeamCell $team={m.winner}>{m.winner === 'blue' ? '블루' : '레드'}</TeamCell>
+        ) : (
+          <Badge>{m.status === 'WAITING' ? '팀 구성 전' : '진행중'}</Badge>
+        ),
+    },
+    { key: 'playerCount', header: '인원', width: 80, align: 'right', render: (m) => `${m.playerCount}명` },
+    {
+      key: 'action',
+      header: '',
+      width: 100,
+      align: 'right',
+      render: (m) => (
+        <ActionCell>
+          <Button $variant="ghost" $size="sm" onClick={() => navigate(`/matches/${m.id}`)}>
+            상세
+          </Button>
+        </ActionCell>
+      ),
+    },
+  ];
+
   const avgMmr = avgMmrDelta === null ? null : formatSigned(Number(avgMmrDelta.toFixed(1)), 1);
 
   return (
@@ -376,38 +413,44 @@ export function MatchHistoryPage() {
             value={dateFilter}
             onChange={setDateFilter}
           />
-          <Button $variant="primary" onClick={() => navigate(`/groups/${groupId}/matches/new`)}>
-            <Icon name="plus" />
-            내전 만들기
-          </Button>
+          {!viewOnly && (
+            <Button $variant="primary" onClick={() => navigate(`/groups/${groupId}/matches/new`)}>
+              <Icon name="plus" />
+              내전 만들기
+            </Button>
+          )}
         </HeaderActions>
       </Header>
 
       <Grid>
-        <Col $span={3}>
-          <Kpi
-            label="내 승률"
-            value={winRate ?? <Muted>—</Muted>}
-            unit={winRate !== null ? '%' : undefined}
-            sub={finished.length ? `${wins}승 ${losses}패` : undefined}
-          />
-        </Col>
-        <Col $span={3}>
-          <Kpi
-            label="평균 MMR 변동"
-            value={avgMmr ? avgMmr.text : <Muted>—</Muted>}
-            color={
-              avgMmr?.dir === 'up' ? theme.color.state.success : avgMmr?.dir === 'down' ? theme.color.state.danger : undefined
-            }
-          />
-        </Col>
-        <Col $span={3}>
+        {!viewOnly && (
+          <>
+            <Col $span={3}>
+              <Kpi
+                label="내 승률"
+                value={winRate ?? <Muted>—</Muted>}
+                unit={winRate !== null ? '%' : undefined}
+                sub={finished.length ? `${wins}승 ${losses}패` : undefined}
+              />
+            </Col>
+            <Col $span={3}>
+              <Kpi
+                label="평균 MMR 변동"
+                value={avgMmr ? avgMmr.text : <Muted>—</Muted>}
+                color={
+                  avgMmr?.dir === 'up' ? theme.color.state.success : avgMmr?.dir === 'down' ? theme.color.state.danger : undefined
+                }
+              />
+            </Col>
+          </>
+        )}
+        <Col $span={viewOnly ? 6 : 3}>
           <Kpi
             label="내전 수"
             value={dateFilteredRows.length.toLocaleString()}
             unit="판"
             sub={
-              dateFilteredRows.length > finished.length
+              !viewOnly && dateFilteredRows.length > finished.length
                 ? `진행중·미참여 ${(dateFilteredRows.length - finished.length).toLocaleString()}판`
                 : latestCreatedAt
                   ? `최근 ${formatDate(latestCreatedAt)}`
@@ -415,7 +458,7 @@ export function MatchHistoryPage() {
             }
           />
         </Col>
-        <Col $span={3}>
+        <Col $span={viewOnly ? 6 : 3}>
           <Kpi
             label="블루 : 레드 승리"
             value={
@@ -460,12 +503,14 @@ export function MatchHistoryPage() {
               icon={<Icon name="history" />}
               title="내전 목록"
               action={
-                <SegmentedControl
-                  label="결과"
-                  options={[['ALL', '전체'], ['WIN', '승'], ['LOSS', '패']] as const}
-                  value={resultFilter}
-                  onChange={setResultFilter}
-                />
+                viewOnly ? undefined : (
+                  <SegmentedControl
+                    label="결과"
+                    options={[['ALL', '전체'], ['WIN', '승'], ['LOSS', '패']] as const}
+                    value={resultFilter}
+                    onChange={setResultFilter}
+                  />
+                )
               }
             />
             {rows.length === 0 || displayedRows.length === 0 ? (
@@ -479,7 +524,7 @@ export function MatchHistoryPage() {
                 </EmptyBody>
               </Empty>
             ) : (
-              <Table columns={columns} data={displayedRows} minWidth={720} rowTeam={(r) => r.team} rowKey={(r) => r.id} />
+              <Table columns={viewOnly ? viewOnlyColumns : columns} data={displayedRows} minWidth={viewOnly ? 420 : 720} rowTeam={(r) => r.team} rowKey={(r) => r.id} />
             )}
           </Card>
         </Col>

@@ -20,6 +20,7 @@ import type {
   JoinGroupRequest,
   TransferOwnerRequest,
 } from './types';
+import { useMe } from '../auth/hooks';
 import { useTierTable } from '../tiers/hooks';
 import { clearActiveGroupIdIfMatches } from '../../utils/activeGroup';
 import { STALE_TIME } from '../../api/queryClient';
@@ -35,6 +36,13 @@ export function useGroup(groupId: number) {
     enabled: Number.isFinite(groupId),
     staleTime: STALE_TIME.group,
   });
+}
+
+// 관리자가 속하지 않은 그룹을 보는 중인지. 백엔드가 조회만 열어 주므로 만들기·수정 버튼을 숨길 때 씀.
+export function useIsGroupViewOnly(groupId: number): boolean {
+  const { data: me } = useMe();
+  const { data: group } = useGroup(groupId);
+  return Boolean(me && group && !group.members.some((m) => m.userId === me.id));
 }
 
 export function useCreateGroup() {

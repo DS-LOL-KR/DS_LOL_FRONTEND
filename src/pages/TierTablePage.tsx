@@ -15,6 +15,7 @@ import { Icon } from '../components/Icon/Icon';
 import { Avatar } from '../components/Avatar/Avatar';
 import { LaneIcon, LaneLabel } from '../components/LaneIcon/LaneIcon';
 import { WinRateBar } from '../components/WinRateBar/WinRateBar';
+import { useIsGroupViewOnly } from '../features/groups/hooks';
 import { useRefreshGroupTiers, useTierTable } from '../features/tiers/hooks';
 import type { Position, TierEntry } from '../features/tiers/types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -217,6 +218,7 @@ export function TierTablePage() {
   const [position, setPosition] = useState<LaneFilter>('ALL');
   const { data: tierTable, isError: tierTableError } = useTierTable(groupIdNum, position === 'ALL' ? undefined : position);
   const refreshTiers = useRefreshGroupTiers(groupIdNum);
+  const viewOnly = useIsGroupViewOnly(groupIdNum);
   const refreshSummary = refreshTiers.data?.refresh;
 
   useEffect(() => {
@@ -375,15 +377,17 @@ export function TierTablePage() {
         </div>
         <HeaderActions>
           <LaneSegmented value={position} onChange={setPosition} />
-          <Button
-            $variant="primary"
-            onClick={() => refreshTiers.mutate()}
-            disabled={refreshTiers.isPending}
-            aria-busy={refreshTiers.isPending || undefined}
-          >
-            <Icon name="refresh" size={14} spin={refreshTiers.isPending} />
-            {refreshTiers.isPending ? '갱신 중…' : '그룹 전체 갱신'}
-          </Button>
+          {!viewOnly && (
+            <Button
+              $variant="primary"
+              onClick={() => refreshTiers.mutate()}
+              disabled={refreshTiers.isPending}
+              aria-busy={refreshTiers.isPending || undefined}
+            >
+              <Icon name="refresh" size={14} spin={refreshTiers.isPending} />
+              {refreshTiers.isPending ? '갱신 중…' : '그룹 전체 갱신'}
+            </Button>
+          )}
         </HeaderActions>
       </Header>
 
