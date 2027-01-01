@@ -449,6 +449,26 @@ const routes: [string, RegExp, Handler][] = [
     },
   ],
 
+  [
+    'get',
+    /^\/admin\/groups\/(\d+)$/,
+    (m) => {
+      if (!users[ME].isAdmin) throw new MockHttpError(403, '관리자만 볼 수 있습니다.');
+      const g = findGroup(m[1]);
+      return {
+        group: {
+          id: g.id,
+          name: g.name,
+          createdAt: g.createdAt,
+          matchCount: matches.filter((x) => x.groupId === g.id).length,
+          members: g.members
+            .map(({ user, role, joinedAt }) => ({ ...user, role, joinedAt, gameAccountCount: person(user.id).rank ? 1 : 0 }))
+            .sort((a, b) => Number(b.role === 'OWNER') - Number(a.role === 'OWNER')),
+        },
+      };
+    },
+  ],
+
   // Groups
   ['get', /^\/groups$/, () => ({ groups: groups.filter((g) => g.members.some((m) => m.userId === ME)).map(bareGroup) })],
   [

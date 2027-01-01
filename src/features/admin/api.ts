@@ -1,5 +1,5 @@
 import { apiClient } from '../../api/client';
-import type { AdminUsersPage } from './types';
+import type { AdminGroup, AdminUsersPage } from './types';
 
 export const ADMIN_USERS_LIMIT = 50;
 
@@ -9,4 +9,9 @@ export async function getAdminUsers(before?: number): Promise<AdminUsersPage> {
     params: { limit: ADMIN_USERS_LIMIT, before },
   });
   return data;
+}
+
+export async function getAdminGroup(id: number): Promise<AdminGroup> {
+  const { data } = await apiClient.get<{ group: AdminGroup }>(`/admin/groups/${id}`);
+  return data.group;
 }
